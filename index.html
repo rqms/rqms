@@ -1,26 +1,37 @@
 <!DOCTYPE html>
-<html>
+<html lang="th">
 <head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0 text-sm">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
     <title>RQMS - Artist Setup (Dual QR)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 </head>
 <body class="bg-[#0f172a] text-white min-h-screen flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-[#1e293b] rounded-3xl p-8 border border-slate-700 shadow-2xl">
         <h1 class="text-3xl font-black text-emerald-400 text-center mb-8">RQMS 🎸</h1>
-        
+
         <div id="setup-form" class="space-y-4">
-            <input type="text" id="name" placeholder="ชื่อศิลปิน / วงดนตรี" class="w-full p-4 bg-slate-800 rounded-xl border border-slate-600 outline-none focus:border-emerald-500 text-white">
-            <input type="password" id="pin" maxlength="6" inputmode="numeric" placeholder="ตั้ง PIN 6 หลัก" class="w-full p-4 bg-slate-800 rounded-xl border border-slate-600 outline-none focus:border-emerald-500 text-white text-center text-xl tracking-[0.3em]">
+            <input type="text" id="name" maxlength="80" placeholder="ชื่อศิลปิน / วงดนตรี" class="w-full p-4 bg-slate-800 rounded-xl border border-slate-600 outline-none focus:border-emerald-500 text-white">
+            <input type="email" id="email" autocomplete="email" placeholder="อีเมลเจ้าของวง" class="w-full p-4 bg-slate-800 rounded-xl border border-slate-600 outline-none focus:border-emerald-500 text-white">
+            <div id="settings-pin-area" class="hidden space-y-2 rounded-xl border border-slate-700 p-3">
+                <p class="text-sm font-bold text-white">ตั้ง PIN 6 หลักสำหรับแก้การตั้งค่า</p>
+                <p class="text-xs text-slate-400">ไม่ต้องใช้ PIN เพื่อดูหรือจัดการคิว และอย่าใช้ PIN เดียวกับบัญชีอื่น</p>
+                <input type="password" id="settings-pin" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" placeholder="PIN 6 หลัก" class="w-full p-3 bg-slate-950 rounded-xl border border-slate-600 text-center tracking-[0.5em]">
+                <input type="password" id="settings-pin-confirm" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" placeholder="ยืนยัน PIN อีกครั้ง" class="w-full p-3 bg-slate-950 rounded-xl border border-slate-600 text-center tracking-[0.5em]">
+            </div>
             <button onclick="registerNow()" id="btn" class="w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-xl font-bold transition-all">สร้างระบบและรับ QR Code</button>
+            <p id="setup-message" class="text-center text-sm text-slate-400" role="status"></p>
+            <button id="signout-button" onclick="switchAccount()" class="hidden w-full text-slate-400 text-xs underline">ออกจากระบบเพื่อใช้บัญชีอีเมลอื่น</button>
         </div>
 
         <div id="result-area" class="hidden text-center space-y-8">
             <div class="space-y-2">
-                <p class="text-emerald-400 font-black text-sm uppercase">1. ใบสำหรับวางหน้าเวที</p>
+                <p class="text-emerald-400 font-black text-sm uppercase">1. QR สำหรับลูกค้า</p>
                 <div class="bg-white p-3 rounded-2xl inline-block shadow-xl border-4 border-emerald-500">
-                    <img id="qr-public" class="w-48 h-48" src="" alt="Public QR">
+                    <img id="qr-public" class="w-48 h-48" src="" alt="QR สำหรับลูกค้าส่งคำขอเพลง">
                 </div>
                 <p class="text-[10px] text-slate-400">ให้ลูกค้าสแกนเพื่อขอเพลงและให้ทิป</p>
             </div>
@@ -28,46 +39,132 @@
             <hr class="border-slate-700">
 
             <div class="space-y-2">
-                <p class="text-orange-400 font-black text-sm uppercase">2. ใบสำหรับเข้าหลังบ้าน (ADMIN)</p>
+                <p class="text-orange-400 font-black text-sm uppercase">2. QR สำหรับวง</p>
                 <div class="bg-white p-3 rounded-2xl inline-block shadow-xl border-4 border-orange-500">
-                    <img id="qr-admin" class="w-48 h-48" src="" alt="Admin QR">
+                    <img id="qr-admin" class="w-48 h-48" src="" alt="QR ส่วนตัวสำหรับเปิด Dashboard ของวง">
                 </div>
-                <p class="text-[10px] text-orange-200 font-bold">⚠️ สำคัญ: เซฟรูปนี้เก็บไว้ในเครื่อง!<br>ใช้สแกนเข้า Dashboard ได้ทันทีโดยไม่ต้องใส่ PIN</p>
+                <p class="text-[10px] text-orange-200 font-bold">สแกนเพื่อเข้าจัดการคิวได้ทันที ผู้ที่มี QR นี้จะเข้าถึงคิวได้ โปรดเก็บให้เป็นส่วนตัว การแก้การตั้งค่าต้องใส่ PIN</p>
             </div>
-            
+
             <button onclick="location.reload()" class="text-slate-500 text-xs underline">สร้างวงอื่นเพิ่ม</button>
         </div>
     </div>
 
     <script>
-        const SB_URL = "https://uswpewtkfccqncjlmeus.supabase.co"; 
-        const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzd3Bld3RrZmNjcW5jamxtZXVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4NjE1MzQsImV4cCI6MjA5MDQzNzUzNH0.qQPQMzI2J_87Pu6M9FRHEeLL2hk9rabpUK4yiYOrKBc";
+        const SB_URL = "https://uswpewtkfccqncjlmeus.supabase.co";
+        const SB_KEY = "sb_publishable_GJh8L5SMLzxERfUOPrQHiQ_ekw0BfmB";
         const sbClient = supabase.createClient(SB_URL, SB_KEY);
+        const draftKey = 'rqms-registration-draft';
+
+        function setMessage(text) { document.getElementById('setup-message').innerText = text; }
+
+        function generateQrKey() {
+            const bytes = crypto.getRandomValues(new Uint8Array(32));
+            return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function makeQrDataUrl(value) {
+            return await QRCode.toDataURL(value, { width: 300, margin: 2, errorCorrectionLevel: 'M' });
+        }
+
+        async function switchAccount() {
+            await sbClient.auth.signOut();
+            document.getElementById('signout-button').classList.add('hidden');
+            document.getElementById('settings-pin-area').classList.add('hidden');
+            setMessage('ออกจากระบบแล้ว กดปุ่มสร้างเพื่อส่งลิงก์ไปยังอีเมลที่ต้องการ');
+        }
+
+        async function createMusician(draft, user, pin) {
+            if (!user || !user.id || user.email?.toLowerCase() !== draft.email) throw new Error('กรุณาเข้าสู่ระบบด้วยอีเมลเดียวกับที่ใช้สมัคร');
+            if (!user.email_confirmed_at && !user.confirmed_at) throw new Error('กรุณายืนยันอีเมลก่อนสร้างวง');
+            if (!/^\d{6}$/.test(pin)) throw new Error('กรุณาตั้ง PIN 6 หลักสำหรับการแก้การตั้งค่า');
+            if (pin !== document.getElementById('settings-pin-confirm').value) throw new Error('PIN ทั้งสองช่องไม่ตรงกัน');
+
+            const qrKey = generateQrKey();
+            const { error } = await sbClient.functions.invoke('rqms-admin', {
+                body: { action: 'create', artistId: draft.artistId, displayName: draft.name, qrKey, settingsPin: pin }
+            });
+            if (error) throw new Error('สร้างวงไม่สำเร็จ กรุณาลองอีกครั้ง');
+
+            const fullBase = window.location.origin + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
+            const publicLink = fullBase + 'request.html?id=' + encodeURIComponent(draft.artistId);
+            const adminLink = fullBase + 'dashboard.html?id=' + encodeURIComponent(draft.artistId) + '&key=' + encodeURIComponent(qrKey);
+            const [publicQr, adminQr] = await Promise.all([makeQrDataUrl(publicLink), makeQrDataUrl(adminLink)]);
+            document.getElementById('qr-public').src = publicQr;
+            document.getElementById('qr-admin').src = adminQr;
+            try { localStorage.removeItem(draftKey); } catch (_) {}
+            document.getElementById('setup-form').style.display = 'none';
+            document.getElementById('result-area').classList.remove('hidden');
+            document.getElementById('settings-pin').value = '';
+            document.getElementById('settings-pin-confirm').value = '';
+        }
 
         async function registerNow() {
-            const name = document.getElementById('name').value;
-            const pin = document.getElementById('pin').value;
-            if(!name || pin.length < 6) return alert("กรุณากรอกชื่อวงและ PIN 6 หลัก");
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim().toLowerCase();
+            if (!name || !document.getElementById('email').reportValidity()) return;
 
-            document.getElementById('btn').innerText = "กำลังสร้าง...";
-            const artistId = 'art-' + Math.random().toString(36).substr(2, 9);
-            
+            const button = document.getElementById('btn');
+            button.disabled = true;
+            button.innerText = 'กำลังดำเนินการ...';
+            let previousDraft = null;
+            try { previousDraft = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch (_) {}
+            const sameDraft = previousDraft && previousDraft.name === name && previousDraft.email === email;
+            const draft = {
+                name,
+                email,
+                artistId: sameDraft ? previousDraft.artistId : ('art-' + crypto.randomUUID()),
+                createdAt: sameDraft ? previousDraft.createdAt : Date.now()
+            };
             try {
-                const { error } = await sbClient.from('musicians').insert([{ id: artistId, display_name: name, pin: pin }]);
-                if(error) throw error;
-
-                const fullBase = window.location.origin + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
-                
-                const publicLink = fullBase + 'request.html?id=' + artistId;
-                const adminLink = fullBase + 'dashboard.html?id=' + artistId + '&auth=' + btoa(pin); // ส่ง PIN แบบเข้ารหัสเบื้องต้น
-
-                document.getElementById('qr-public').src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(publicLink)}`;
-                document.getElementById('qr-admin').src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(adminLink)}`;
-                
-                document.getElementById('setup-form').style.display = 'none';
-                document.getElementById('result-area').classList.remove('hidden');
-            } catch (e) { alert(e.message); }
+                try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch (_) {}
+                const { data: { session } } = await sbClient.auth.getSession();
+                if (session?.user?.email?.toLowerCase() === email) {
+                    document.getElementById('settings-pin-area').classList.remove('hidden');
+                    await createMusician(draft, session.user, document.getElementById('settings-pin').value);
+                    return;
+                }
+                if (session) {
+                    document.getElementById('signout-button').classList.remove('hidden');
+                    setMessage('อุปกรณ์นี้เข้าสู่ระบบด้วยอีเมลอื่น ออกจากระบบก่อนแล้วจึงลองอีกครั้ง');
+                    return;
+                }
+                const redirectTo = window.location.origin + window.location.pathname;
+                const { error } = await sbClient.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirectTo } });
+                if (error) throw error;
+                setMessage('ส่งลิงก์ยืนยันไปที่อีเมลแล้ว เปิดลิงก์บนอุปกรณ์นี้ จากนั้นตั้ง PIN 6 หลักและกดสร้างระบบอีกครั้ง');
+            } catch (e) {
+                setMessage(e.message || 'ดำเนินการไม่สำเร็จ กรุณาลองอีกครั้ง');
+            } finally {
+                button.disabled = false;
+                button.innerText = 'สร้างระบบและรับ QR Code';
+            }
         }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const rawDraft = localStorage.getItem(draftKey);
+                if (!rawDraft) return;
+                const draft = JSON.parse(rawDraft);
+                if (!draft.name || !draft.email || Date.now() - draft.createdAt > 24 * 60 * 60 * 1000) {
+                    localStorage.removeItem(draftKey);
+                    return;
+                }
+                const { data: { session } } = await sbClient.auth.getSession();
+                if (!session) return;
+                document.getElementById('name').value = draft.name;
+                document.getElementById('email').value = draft.email;
+                if (session.user?.email?.toLowerCase() !== draft.email) {
+                    document.getElementById('signout-button').classList.remove('hidden');
+                    setMessage('เข้าสู่ระบบด้วยอีเมลอื่น กรุณาออกจากระบบแล้วเปิดลิงก์ยืนยันอีกครั้ง');
+                    return;
+                }
+                document.getElementById('settings-pin-area').classList.remove('hidden');
+                setMessage('ยืนยันอีเมลแล้ว ตั้ง PIN 6 หลักและกด “สร้างระบบและรับ QR Code” เพื่อดำเนินการต่อ');
+            } catch (_) {
+                setMessage('โหลดข้อมูลสมัครไม่สำเร็จ กรุณาลองใหม่');
+            }
+        });
     </script>
 </body>
 </html>

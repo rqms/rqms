@@ -1,0 +1,4 @@
+project_id = "uswpewtkfccqncjlmeus"
+
+[functions.rqms-admin]
+verify_jwt = false
