@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
     <title>RQMS Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -16,19 +16,80 @@
         .search-result-item { transition: all 0.2; cursor: pointer; }
         .search-result-item:hover { background-color: #1e293b; }
         .song-tag { display: inline-flex; align-items: center; gap: 4px; background: #10b98120; border: 1px solid #10b98140; color: #10b981; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: bold; margin: 2px; }
+        #song-request-notice { transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
+        #song-request-notice.is-active { border-color: #fbbf24; background: #451a03; box-shadow: 0 0 14px rgb(245 158 11 / 25%); }
+        #song-request-notice.is-active #song-request-notice-title { color: #fef3c7; }
         
-        body, html { height: 100%; overflow: hidden; background: #020617; }
+        html, body { width: 100%; height: 100%; min-height: 100%; margin: 0; overflow: hidden; background: #020617; }
+        #rqms-app-shell { position: relative; width: 100%; height: 100vh; height: 100svh; height: 100dvh; min-width: 0; min-height: 0; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
         #main-chord-img { max-width: none; }
+        #viewer-topbar { position: sticky; top: 0; z-index: 60; min-width: 0; padding-top: max(0.75rem, env(safe-area-inset-top)); padding-left: max(0.75rem, env(safe-area-inset-left)); padding-right: max(0.75rem, env(safe-area-inset-right)); }
         body.drive-image-active #main-content { display: none !important; }
-        body.drive-image-active #chord-viewer-panel { height: 100dvh !important; width: 100% !important; flex: 1 1 auto !important; }
+        body.drive-image-active #chord-viewer-panel { height: 100vh !important; height: 100svh !important; height: 100dvh !important; width: 100% !important; min-width: 0; min-height: 0; flex: 1 1 auto !important; }
         body.drive-image-active #drive-browser,
-        body.drive-image-active #drive-folder-input,
-        body.drive-image-active #drive-folder-search-btn,
-        body.drive-image-active #drive-tools-divider,
-        body.drive-image-active #local-chord-control,
-        body.drive-image-active #auto-search-chord-btn { display: none !important; }
+        body.drive-image-active #song-source-mode-control,
+        body.drive-image-active #drive-source-controls,
+        body.drive-image-active #local-source-controls,
+        body.drive-image-active #drive-tools-divider { display: none !important; }
+        body.drive-image-active #song-request-notice { display: none !important; }
+        #chord-display-area { min-width: 0; min-height: 0; }
+        #main-chord-web {
+            display: block;
+            flex: 1 1 auto;
+            width: 100%;
+            height: 0;
+            min-width: 0;
+            min-height: 0;
+            border: 0;
+            background: #fff;
+            overscroll-behavior: contain;
+            touch-action: pan-x pan-y;
+            -webkit-overflow-scrolling: touch;
+        }
+        #main-chord-web.hidden { display: none; }
+        #internet-search-control { max-width: min(100%, 32rem); }
+        #internet-search-input { flex: 1 1 10rem; width: auto; max-width: none; min-width: 0; }
+        @media (max-width: 640px) {
+            #viewer-topbar { gap: 0.5rem; }
+            #viewer-topbar > div:first-child { flex: 1 1 100%; width: 100%; }
+            #viewer-topbar > div:last-child { flex: 1 1 100%; width: 100%; justify-content: flex-end; }
+            #playing-song-label { max-width: min(38vw, 12rem); }
+            #internet-search-control { flex: 1 1 0%; min-width: 0; }
+            #internet-search-button, #close-viewer-btn { min-height: 44px; }
+            body.drive-image-active #chord-display-area { padding-bottom: env(safe-area-inset-bottom); }
+            body.drive-image-active #viewer-topbar { gap: 0.35rem; padding-bottom: 0.5rem; }
+            body.drive-image-active #viewer-topbar > div:first-child { gap: 0.35rem; }
+            body.drive-image-active #viewer-topbar > div:last-child { gap: 0.35rem; }
+            body.drive-image-active #playing-song-label { padding: 0.375rem 0.5rem; font-size: 0.65rem; }
+            body.drive-image-active #internet-search-control { padding: 0.125rem; gap: 0.25rem; }
+            body.drive-image-active #internet-search-input { padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0.7rem; }
+            body.drive-image-active #viewer-toolbar { gap: 0.35rem; padding: 0.25rem 0.5rem; }
+            body.drive-image-active #image-zoom-controls { gap: 0.3rem; padding: 0.25rem; }
+            body.drive-image-active #scroll-controls { gap: 0.35rem; }
+            body.drive-image-active #image-zoom-controls button,
+            body.drive-image-active #scroll-controls button { min-height: 40px; padding: 0.3rem 0.55rem; line-height: 1.15; }
+            body.rqms-image-viewer-active #chord-viewer-panel { position: absolute; inset: 0; z-index: 150; width: 100% !important; height: 100vh !important; height: 100dvh !important; overflow: hidden; }
+            body.rqms-image-viewer-active #viewer-topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 80; background: linear-gradient(180deg, rgb(2 6 23 / 96%), rgb(2 6 23 / 82%)); backdrop-filter: blur(8px); }
+            body.rqms-image-viewer-active #chord-display-area { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
+            body.rqms-image-viewer-active #img-container { box-sizing: border-box; padding-top: calc(7rem + env(safe-area-inset-top)); padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+            body.rqms-image-viewer-active #viewer-toolbar { position: absolute; left: 50%; bottom: max(0.5rem, env(safe-area-inset-bottom)); z-index: 70; width: max-content; max-width: calc(100% - 1rem); margin: 0; transform: translateX(-50%); justify-content: center; border: 1px solid rgb(148 163 184 / 45%); border-radius: 1rem; background: rgb(2 6 23 / 86%); backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgb(0 0 0 / 35%); }
+            body.rqms-image-viewer-active #image-zoom-controls { background: rgb(2 6 23 / 75%); }
+            body.rqms-image-viewer-active #scroll-controls { flex-wrap: wrap; justify-content: center; }
+            body.rqms-image-viewer-active.mobile-viewer-controls-hidden #img-container { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+            body.rqms-image-viewer-active.mobile-viewer-controls-hidden #viewer-topbar,
+            body.rqms-image-viewer-active.mobile-viewer-controls-hidden #viewer-toolbar { opacity: 0; pointer-events: none; }
+        }
+        @media (max-height: 480px) and (orientation: landscape) {
+            #viewer-topbar { gap: 0.35rem; padding-top: max(0.35rem, env(safe-area-inset-top)); padding-bottom: 0.35rem; }
+            #playing-song-label { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+            #internet-search-button, #close-viewer-btn { min-height: 40px; }
+            body.drive-image-active #viewer-topbar { gap: 0.25rem; padding-bottom: 0.25rem; }
+            body.drive-image-active #viewer-toolbar { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+            body.drive-image-active #image-zoom-controls button,
+            body.drive-image-active #scroll-controls button { min-height: 34px; padding-top: 0.2rem; padding-bottom: 0.2rem; }
+        }
     </style>
 </head>
 <body class="text-slate-200 font-sans">
@@ -41,7 +102,7 @@
         </div>
     </div>
 
-    <div class="flex h-screen w-full overflow-hidden flex-col lg:flex-row">
+    <div id="rqms-app-shell" class="flex h-screen w-full overflow-hidden flex-col lg:flex-row">
         
        <div id="main-content" class="h-[40%] lg:h-full w-full lg:w-[400px] border-t-4 border-emerald-600 lg:border-t-0 lg:border-r border-slate-800 flex flex-col p-4 overflow-y-auto bg-slate-950 order-2 lg:order-1">
             <div class="mb-6 p-4 rounded-2xl bg-slate-900 border border-slate-800 flex justify-between items-center shadow-2xl">
@@ -67,9 +128,10 @@
             <div class="grid grid-cols-1 gap-2 mb-6">
                 <div class="flex gap-2">
                     <input type="text" id="venue-input" placeholder="พิมพ์ชื่อร้าน..." class="bg-slate-900 border border-slate-700 p-3 rounded-xl flex-1 text-white font-bold text-sm outline-none focus:border-emerald-500">
-                    <button onclick="getLocation()" class="bg-slate-800 px-4 rounded-xl border border-slate-600 big-btn">📍</button>
+                    <button id="venue-location-btn" type="button" onclick="getLocation()" title="หาร้านอาหารและร้านกินดื่มใกล้ฉัน" aria-label="หาร้านอาหารและร้านกินดื่มใกล้ฉันด้วย GPS" class="bg-slate-800 px-3 rounded-xl border border-slate-600 big-btn whitespace-nowrap">📍 หาใกล้ฉัน</button>
                 </div>
-                <div id="venue-list" class="flex flex-wrap gap-2 min-h-[5px]"></div>
+                <p id="venue-osm-attribution" class="px-1 text-[11px] text-slate-400">แหล่งข้อมูล: <a href="https://www.openstreetmap.org/copyright" target="_self" rel="noopener noreferrer" class="underline">OpenStreetMap</a></p>
+                <div id="venue-list" class="flex flex-col gap-1 min-h-[5px] max-h-56 overflow-y-auto overscroll-contain" aria-live="polite"></div>
                 <button id="system-btn" onclick="toggleSystem()" class="bg-emerald-600 text-white py-3 rounded-xl font-black uppercase shadow-lg big-btn text-lg">เปิดระบบ</button>
             </div>
 
@@ -87,7 +149,7 @@
             <h4 id="dash-aff-title" class="text-xs font-bold text-white truncate italic">กำลังโหลดดีลเด็ด...</h4>
             <p class="text-[9px] text-slate-400 mb-2">สนับสนุนระบบด้วยการเลือกซื้อสินค้า</p>
             <div class="flex gap-2">
-                <a id="dash-aff-btn" href="#" class="flex-1 bg-orange-600 py-2 rounded-lg text-[10px] font-black text-center uppercase shadow-lg">ซื้อเลย</a>
+                <a id="dash-aff-btn" href="#" target="_self" class="flex-1 bg-orange-600 py-2 rounded-lg text-[10px] font-black text-center uppercase shadow-lg">ซื้อเลย</a>
                 <button onclick="refreshAffiliate()" class="bg-slate-800 px-3 py-2 rounded-lg text-[10px] hover:bg-slate-700">🔄</button>
             </div>
         </div>
@@ -95,77 +157,140 @@
 </div>
 
             <div class="border-t border-slate-900 pt-6">
-                <h3 class="text-slate-600 font-bold text-[10px] mb-4 italic px-2 tracking-[0.3em] uppercase">💾 History</h3>
-                <div id="history-container"></div>
+                <h3 class="text-emerald-400 font-bold text-[11px] mb-1 px-2">🎵 ประวัติคำขอเพลง</h3>
+                <p class="px-2 pb-2 text-[9px] text-slate-500">รายการที่เล่นแล้วหรือปฏิเสธแล้ว · ใหม่สุดอยู่ด้านบน · แสดง 100 รายการล่าสุด</p>
+                <div id="history-container" class="max-h-72 space-y-2 overflow-y-auto overscroll-contain pr-1" style="-webkit-overflow-scrolling:touch"></div>
             </div>
 
             <button onclick="logout()" class="text-slate-700 text-[10px] uppercase font-bold w-full py-8 hover:text-red-500">🚪 ออกจากระบบ</button>
         </div>
 
         <div id="chord-viewer-panel" class="flex h-[60%] lg:h-full flex-1 flex-col bg-[#010409] relative order-1 lg:order-2">
-            <div class="p-3 bg-slate-900 border-b border-slate-800 flex flex-wrap gap-2 justify-between items-center shadow-lg">
-                <div class="flex items-center gap-2">
-                    <span id="playing-song-label" class="text-emerald-500 font-black text-[10px] uppercase italic tracking-wider">Now Playing: ---</span>
+            <div id="viewer-topbar" class="p-3 bg-slate-900 border-b border-slate-800 flex flex-wrap gap-2 justify-between items-center shadow-lg">
+                <div class="flex min-w-0 flex-wrap items-center gap-2">
+                    <span id="playing-song-label" class="max-w-[45vw] truncate rounded-lg border border-emerald-500/30 bg-emerald-950/50 px-3 py-2 text-xs font-black text-emerald-300" aria-live="polite" title="ยังไม่มีเพลงที่กำลังเล่น">Now Playing: ยังไม่มีเพลง</span>
+                    <div id="internet-search-control" class="relative flex min-w-0 items-center gap-1 rounded-xl border border-amber-500/40 bg-slate-950 p-1">
+                        <input id="internet-search-input" type="search" autocomplete="off" placeholder="พิมพ์ชื่อเพลงหรือศิลปิน..." aria-label="พิมพ์ชื่อเพลงหรือศิลปินเพื่อค้นหารูปบนอินเทอร์เน็ต" aria-autocomplete="list" aria-controls="internet-song-suggestions" aria-expanded="false" class="min-h-10 w-44 max-w-[38vw] min-w-0 rounded-lg bg-slate-900 px-3 text-xs text-white outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-amber-400">
+                        <div id="internet-song-suggestions" class="hidden absolute left-0 right-0 top-full z-[80] mt-1 max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-slate-700 bg-slate-900 shadow-2xl" role="listbox" aria-label="รายชื่อเพลงที่ค้นพบ"></div>
+                        <button id="internet-search-button" type="button" onclick="autoSearchChord()" disabled class="min-h-10 shrink-0 rounded-lg bg-amber-600 px-3 py-2 text-xs font-black text-white shadow-sm active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40" title="ค้นหารูปเพลงบนอินเทอร์เน็ต">🔎 ค้นหา</button>
+                    </div>
+                    <div id="song-source-mode-control" class="flex flex-wrap items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 p-1" role="group" aria-label="เลือกแหล่งรูปเพลง">
+                        <button type="button" data-source-mode="drive" onclick="applySongSourceMode('drive')" class="song-source-tab rounded-lg px-3 py-2 text-[10px] font-bold" aria-pressed="false">Drive</button>
+                        <button type="button" data-source-mode="local" onclick="applySongSourceMode('local')" class="song-source-tab rounded-lg px-3 py-2 text-[10px] font-bold" aria-pressed="false">อุปกรณ์</button>
+                        <button type="button" data-source-mode="both" onclick="applySongSourceMode('both')" class="song-source-tab rounded-lg px-3 py-2 text-[10px] font-bold" aria-pressed="false">ทั้งคู่</button>
+                    </div>
                 </div>
                 
-                <div class="flex gap-2 items-center">
-                    <input type="text" id="drive-folder-input" placeholder="วางลิงก์ Google Drive..." 
-                           class="bg-slate-950 border border-slate-700 px-3 py-2 rounded-xl text-[10px] text-white outline-none w-44 focus:border-blue-500">
-                    
-                    <button id="drive-folder-search-btn" onclick="saveAndOpenDrive()" class="bg-blue-600 text-white px-3 py-2 rounded-xl text-[10px] font-black active:scale-95 shadow-lg">ค้นหาเพลงใน Drive</button>
-                    
+                <div class="flex flex-wrap gap-2 items-center">
+                    <div id="drive-source-controls" class="flex flex-wrap gap-2 items-center">
+                        <input type="text" id="drive-folder-input" placeholder="วางลิงก์ Google Drive..."
+                               class="bg-slate-950 border border-slate-700 px-3 py-2 rounded-xl text-[10px] text-white outline-none w-44 focus:border-blue-500">
+                        <button id="drive-folder-search-btn" onclick="saveAndOpenDrive()" class="bg-blue-600 text-white px-3 py-2 rounded-xl text-[10px] font-black active:scale-95 shadow-lg">ค้นหาเพลงใน Drive</button>
+                        <span id="drive-folder-status" class="max-w-40 truncate text-[9px] text-slate-400" title="ยังไม่ได้เลือกโฟลเดอร์ Google Drive" aria-live="polite">ยังไม่ได้เลือกโฟลเดอร์ Drive</span>
+                    </div>
+                    <div id="local-source-controls" class="flex w-full flex-wrap gap-2 items-center sm:w-auto">
+                        <button id="local-pick-images" type="button" onclick="chooseLocalImages()" class="min-h-11 rounded-xl bg-sky-700 px-4 py-3 text-xs font-black text-white active:scale-[.98]">เลือกรูปจาก Photos / Files</button>
+                        <button id="local-folder-button" type="button" onclick="chooseLocalSongFolder()" class="min-h-11 rounded-xl border border-slate-600 bg-slate-800 px-4 py-3 text-xs font-bold text-slate-100 active:scale-[.98]" title="เลือกโฟลเดอร์รูปเพลงจากแอป Files">เลือกโฟลเดอร์ใน Files</button>
+                        <button id="local-folder-open-button" type="button" onclick="openLocalFolderBrowser()" class="min-h-11 rounded-xl bg-indigo-700 px-4 py-3 text-xs font-bold text-white active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40" title="เปิดดูรูปทั้งหมดที่เลือกไว้" disabled>ดูรูปที่เลือก</button>
+                        <input id="local-image-picker" type="file" accept="image/*" multiple class="hidden">
+                        <input id="local-folder-picker" type="file" accept="image/*" multiple webkitdirectory directory class="hidden">
+                        <span id="local-folder-status" class="w-full truncate text-[10px] text-slate-400" aria-live="polite">รูปในอุปกรณ์ยังไม่ได้เลือก</span>
+                    </div>
                     <div id="drive-tools-divider" class="h-6 w-[1px] bg-slate-700 mx-1"></div>
 
-                    <input type="file" id="chord-file-input" accept="image/*" class="hidden" onchange="loadLocalChord(event)">
-                    <label id="local-chord-control" for="chord-file-input" class="bg-slate-800 text-slate-400 p-2 rounded-xl text-[10px] cursor-pointer" title="เปิดไฟล์ในเครื่อง">📁</label>
-                    <button id="auto-search-chord-btn" onclick="autoSearchChord()" class="bg-slate-800 text-emerald-500 p-2 rounded-xl text-[10px] font-bold" title="หาคอร์ดจาก Google">🔍</button>
-                    <button id="close-viewer-btn" onclick="resetViewer()" class="bg-slate-700 text-slate-400 px-2 py-2 rounded-xl text-[10px]" title="กลับไปเลือกรูป" aria-label="กลับไปเลือกรูป">✕</button>
+                    <button id="close-viewer-btn" onclick="resetViewer()" class="bg-slate-700 text-slate-400 px-3 py-2 rounded-xl text-[10px] font-bold" title="กลับไปยังคิวเพลงตำแหน่งเดิม" aria-label="กลับไปยังคิวเพลงตำแหน่งเดิม">✕</button>
                 </div>
             </div>
 
             <section id="drive-browser" class="hidden shrink-0 border-b border-slate-800 bg-slate-950/90 p-3">
-                <div class="flex items-center gap-2 mb-2">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-2">
                     <input id="drive-song-search" type="search" placeholder="พิมพ์ชื่อเพลงเพื่อค้นหา..." autocomplete="off"
-                           class="min-w-0 flex-1 bg-slate-900 border border-slate-700 px-3 py-2 rounded-lg text-xs text-white outline-none focus:border-emerald-500">
+                           class="w-full sm:flex-1 min-w-0 bg-slate-900 border border-slate-700 px-3 py-2 rounded-lg text-xs text-white outline-none focus:border-emerald-500">
+                    <label for="drive-song-sort" class="flex items-center gap-2 text-[10px] text-slate-400 whitespace-nowrap">
+                        <span>เรียงชื่อ</span>
+                        <select id="drive-song-sort" aria-label="เลือกรูปแบบการเรียงชื่อเพลง"
+                                class="w-full sm:w-auto bg-slate-900 border border-slate-700 px-3 py-2 rounded-lg text-xs text-white outline-none focus:border-emerald-500">
+                            <option value="th-asc">ก–ฮ (แนะนำ)</option>
+                            <option value="th-desc">ฮ–ก</option>
+                            <option value="en-asc">A–Z</option>
+                            <option value="en-desc">Z–A</option>
+                        </select>
+                    </label>
                     <span id="drive-song-count" class="text-[10px] text-slate-400 whitespace-nowrap"></span>
                 </div>
                 <p id="drive-song-message" class="text-[10px] text-slate-400 mb-1" role="status"></p>
-                <div id="drive-song-list" class="max-h-32 overflow-y-auto divide-y divide-slate-800"></div>
+                <div id="drive-song-list" class="overflow-y-auto overscroll-contain divide-y divide-slate-800" style="max-height:45vh;max-height:min(45vh,26rem);-webkit-overflow-scrolling:touch"></div>
+                <div id="internet-image-search-panel" class="hidden mt-2 rounded-xl border border-amber-500/30 bg-slate-900/80 p-3">
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-amber-200">รูปจากคลังภาพเปิด · แตะรูปเพื่อเปิดเต็มจอ</p>
+                        <span id="internet-image-result-count" class="text-[10px] text-slate-400"></span>
+                    </div>
+                    <p id="internet-image-search-status" class="mb-2 text-[10px] text-slate-400" role="status" aria-live="polite"></p>
+                    <div id="internet-image-results" class="grid max-h-[38vh] grid-cols-2 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-3" style="-webkit-overflow-scrolling:touch"></div>
+                    <button id="google-all-fallback-button" type="button" onclick="openGoogleAllSearch()" class="hidden mt-3 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-left text-xs font-bold text-white active:bg-slate-700">ค้นต่อใน Google ทั้งเว็บ · เปิดผลค้นในหน้า RQMS</button>
+                    <button id="close-internet-image-search" type="button" onclick="closeInternetImageSearch()" class="mt-2 w-full rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 active:bg-slate-800">กลับไปที่คิวเพลง</button>
+                </div>
+                <div id="local-song-search-panel" class="hidden mt-3 rounded-xl border border-sky-500/40 bg-sky-950/30 p-3">
+                    <p class="text-xs font-bold text-sky-200">ค้นรูปในอุปกรณ์นี้</p>
+                    <p id="local-song-message" class="mt-1 text-[10px] text-slate-400" role="status">เลือกรูปจาก Photos/Files หรือเลือกโฟลเดอร์ ระบบจะเก็บไว้ในเบราว์เซอร์นี้และค้นให้ครั้งต่อไปโดยไม่อัปโหลด</p>
+                    <div id="local-song-list" class="mt-2 max-h-40 overflow-y-auto divide-y divide-slate-800"></div>
+                </div>
+                <button id="drive-internet-fallback-btn" type="button" onclick="autoSearchChord()" class="hidden mt-2 w-full rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-left text-xs font-bold text-amber-200 active:bg-amber-500/20">🔍 ยังไม่พบรูป — ค้นหาชื่อนี้บนอินเทอร์เน็ต</button>
             </section>
 
-            <div id="chord-display-area" class="flex-1 overflow-hidden relative p-0 bg-black">
-                <div id="img-container" class="hidden h-full overflow-auto custom-scrollbar">
-                    <img id="main-chord-img" class="w-full h-auto mx-auto shadow-2xl">
+            <section id="local-folder-browser" class="hidden fixed inset-0 z-[90] bg-slate-950 p-4 pt-[max(1rem,env(safe-area-inset-top))]" aria-label="รูปในโฟลเดอร์ที่เลือก">
+                <div class="mx-auto flex h-full max-w-3xl flex-col rounded-2xl border border-slate-700 bg-slate-900 p-4">
+                    <div class="mb-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h2 class="truncate text-sm font-black text-white">รูปที่เลือกไว้: <span id="local-folder-browser-name"></span></h2>
+                            <p id="local-folder-browser-count" class="mt-1 text-[10px] text-slate-400"></p>
+                        </div>
+                        <button type="button" onclick="closeLocalFolderBrowser()" class="shrink-0 rounded-lg bg-slate-700 px-4 py-2 text-xs font-bold text-white" aria-label="ปิดรายการรูป">ปิด</button>
+                    </div>
+                    <div id="local-folder-browser-list" class="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-slate-800 divide-y divide-slate-800" style="-webkit-overflow-scrolling:touch"></div>
                 </div>
-                <div id="drive-image-status" class="hidden absolute inset-0 z-10 flex items-center justify-center bg-black/80 p-6 text-center text-sm text-slate-200" role="status"></div>
-                <div id="image-zoom-controls" class="hidden absolute top-3 right-3 z-50 flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-950/90 p-2 shadow-xl">
+            </section>
+
+            <div id="viewer-toolbar" class="hidden shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-3 py-2">
+                <div id="image-zoom-controls" class="hidden flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-950 p-2 shadow-xl">
                     <button type="button" onclick="adjustImageZoom(-0.25)" class="rounded-lg bg-slate-800 px-3 py-2 text-white" aria-label="ย่อภาพ">−</button>
                     <span id="image-zoom-level" class="min-w-12 text-center text-xs font-bold text-white">100%</span>
                     <button type="button" onclick="adjustImageZoom(0.25)" class="rounded-lg bg-slate-800 px-3 py-2 text-white" aria-label="ขยายภาพ">+</button>
                     <button type="button" onclick="fitImageToScreen()" class="rounded-lg bg-slate-700 px-3 py-2 text-xs text-white">พอดีจอ</button>
                 </div>
-                <iframe id="main-chord-web" class="hidden w-full h-full bg-white border-none" src="" allow="autoplay"></iframe>
+                <div id="scroll-controls" class="hidden flex flex-wrap items-center gap-2">
+                    <button onclick="adjustSpeed(20)" class="bg-slate-800 text-white px-3 py-2 rounded-lg border border-slate-600 text-[10px] font-bold active:scale-90">🐢 ช้าลง</button>
+                    <button onclick="adjustSpeed(-20)" class="bg-slate-800 text-white px-3 py-2 rounded-lg border border-slate-600 text-[10px] font-bold active:scale-90">🐇 เร็วขึ้น</button>
+                    <button id="v-scroll-btn" onclick="toggleAutoScroll()" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-lg font-bold text-sm active:scale-90 transition-all">📜 เลื่อนหน้า</button>
+                </div>
+                <div id="internet-image-credit" class="hidden min-w-0 flex-1 text-[9px] leading-snug text-slate-400" aria-live="polite"></div>
+            </div>
+
+            <div id="song-request-notice" class="mx-2 my-1 flex h-[54px] shrink-0 items-center gap-3 rounded-xl border border-slate-700 bg-slate-900 px-3" role="status" aria-live="polite">
+                <span class="text-xl" aria-hidden="true">🎵</span>
+                <div class="min-w-0 flex-1">
+                    <p id="song-request-notice-title" class="truncate text-xs font-black text-slate-300">ยังไม่มีคำขอใหม่</p>
+                    <p id="song-request-notice-song" class="truncate text-[10px] text-slate-400">คำขอเพลงจากลูกค้าจะแสดงตรงนี้</p>
+                </div>
+                <button id="song-request-notice-action" type="button" onclick="showRequestQueue()" aria-label="ไปดูคิวคำขอเพลง" class="hidden shrink-0 rounded-lg bg-amber-400 px-3 py-2 text-[10px] font-black text-slate-950 active:scale-95">ดูคิว</button>
+            </div>
+            <div id="chord-display-area" class="flex min-h-0 flex-1 flex-col overflow-hidden relative p-0 bg-black">
+                <div id="img-container" class="hidden min-h-0 flex-1 overflow-auto custom-scrollbar">
+                    <img id="main-chord-img" class="w-full h-auto mx-auto shadow-2xl">
+                </div>
+                <div id="drive-image-status" class="hidden absolute inset-0 z-10 flex items-center justify-center bg-black/80 p-6 text-center text-sm text-slate-200" role="status"></div>
+                <iframe id="main-chord-web" class="hidden w-full h-full bg-white border-none" src="" title="ผลค้น Google ใน RQMS" sandbox="allow-forms allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
                 <div id="chord-empty-msg" class="h-full flex flex-col items-center justify-center text-slate-800 text-center">
                     <p class="text-6xl mb-4 opacity-20">🎸</p>
                     <p class="font-bold text-xs uppercase tracking-[0.2em] opacity-40">เตรียมพร้อมเล่นดนตรี</p>
                 </div>
-            </div>
-
-            <div id="scroll-controls" class="hidden absolute bottom-8 right-8 flex flex-col gap-2 items-center z-50">
-                <div class="flex gap-2">
-                    <button onclick="adjustSpeed(20)" class="bg-slate-800/90 backdrop-blur text-white px-4 py-2 rounded-full border border-slate-600 text-[10px] font-bold shadow-xl active:scale-90">🐢 ช้าลง</button>
-                    <button onclick="adjustSpeed(-20)" class="bg-slate-800/90 backdrop-blur text-white px-4 py-2 rounded-full border border-slate-600 text-[10px] font-bold shadow-xl active:scale-90">🐇 เร็วขึ้น</button>
-                </div>
-                <button id="v-scroll-btn" onclick="toggleAutoScroll()" class="bg-amber-600 hover:bg-amber-500 text-white px-10 py-5 rounded-full font-black uppercase shadow-2xl text-xl active:scale-90 transition-all">
-                    📜 เลื่อนหน้า
-                </button>
             </div>
         </div>
     </div>
 
     <div id="settingsPinModal" class="fixed inset-0 z-[120] bg-black/90 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-amber-600/60 w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
-            <h2 id="settings-pin-title" class="text-xl font-black text-white">ยืนยัน PIN ก่อนแก้การตั้งค่า</h2>
+            <h2 class="text-xl font-black text-white">ยืนยัน PIN ก่อนแก้การตั้งค่า</h2>
             <p class="text-sm text-slate-400">ใช้ PIN 6 หลักที่ตั้งไว้ตอนสร้างวง</p>
             <input type="password" id="settings-pin-input" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]{6}" class="w-full bg-slate-950 border border-slate-700 p-4 rounded-xl text-center text-2xl tracking-[0.5em] text-white" placeholder="••••••">
             <p id="settings-pin-message" class="text-sm text-red-400 min-h-5" role="status"></p>
@@ -196,7 +321,7 @@
                 <button onclick="saveProfile()" class="bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase shadow-lg">บันทึก</button>
                 <button onclick="closeSettings()" class="bg-slate-800 text-slate-400 py-4 rounded-2xl font-black uppercase">ยกเลิก</button>
             </div>
-    </div>
+        </div>
     </div>
 
     <script>
@@ -205,6 +330,9 @@
         const sb = supabase.createClient(SB_URL, SB_KEY);
         const query = new URLSearchParams(window.location.search);
         const artistId = query.get('id');
+        const songSourceStorageKey = 'rqms_song_source_' + (artistId || '');
+        const storedSongSource = localStorage.getItem(songSourceStorageKey);
+        let songSourceMode = ['drive', 'local', 'both'].includes(storedSongSource) ? storedSongSource : 'both';
         const tokenStorageKey = 'rqms_operator_qr_' + (artistId || 'missing');
         let qrKey = query.get('key') || sessionStorage.getItem(tokenStorageKey) || '';
         if (qrKey && artistId) {
@@ -214,15 +342,35 @@
         let isSystemOpen = false;
         let currentSelectedSongs = [];
         let activeSongName = '';
+        const pendingSongRequests = new Map();
         let settingsPinForSave = '';
-        let pendingDriveFolderConfig = null;
         let driveSongFiles = [];
+        let driveSongFilesLoaded = false;
+        let loadedDriveFolderUrl = '';
+        let driveFolderDisplayName = '';
+        const storedDriveSongSortMode = localStorage.getItem('drive_song_sort_' + (artistId || ''));
+        let driveSongSortMode = ['th-asc', 'th-desc', 'en-asc', 'en-desc'].includes(storedDriveSongSortMode) ? storedDriveSongSortMode : 'th-asc';
         let driveFolderId = '';
-        let driveFolderLoaded = false;
+        let driveFolderResourceKey = '';
+        let configuredDriveFolderId = '';
+        let configuredDriveFolderUrl = '';
         let activeDriveImageUrl = '';
         let imageLoadSequence = 0;
         let driveImageHistoryEntry = false;
+        let internetImageSearchMode = false;
+        let internetSearchQuery = '';
+        let internetSongSearchTimer = 0;
+        let internetSongSearchSequence = 0;
+        let internetSongSearchController = null;
+        let internetSearchReturnSongName = '';
+        const internetImageSearchCache = new Map();
         let imageZoom = 1;
+        let localSongFiles = [];
+        let localSongFolderName = '';
+        let localSongFolderConfigured = false;
+        let localSongSourceKind = 'folder';
+        let localSongDatabasePromise = null;
+        let savedQueueScrollTop = null;
 
         async function adminCall(action, extra = {}) {
             const { data, error } = await sb.functions.invoke('rqms-admin', { body: { action, artistId, qrKey, ...extra } });
@@ -243,6 +391,54 @@
         function getEdgeErrorStatus(error) {
             return Number(error?.status || error?.context?.status || 0);
         }
+
+        function updateNowPlayingLabel(name) {
+            const title = String(name || '').trim();
+            const label = document.getElementById('playing-song-label');
+            label.textContent = title ? `Now Playing: ${title}` : 'Now Playing: ยังไม่มีเพลง';
+            label.title = title || 'ยังไม่มีเพลงที่กำลังเล่น';
+            updateInternetSearchAvailability();
+        }
+
+        function updateInternetSearchAvailability() {
+            const internetSearchButton = document.getElementById('internet-search-button');
+            const input = document.getElementById('internet-search-input');
+            if (internetSearchButton) internetSearchButton.disabled = !(input?.value.trim() || activeSongName);
+        }
+
+        const internetSearchInput = document.getElementById('internet-search-input');
+        internetSearchInput.addEventListener('input', () => {
+            updateInternetSearchAvailability();
+            clearTimeout(internetSongSearchTimer);
+            const query = internetSearchInput.value.trim();
+            if (query.length < 2) { cancelInternetSongSuggestions(); return; }
+            internetSongSearchTimer = window.setTimeout(() => searchInternetSongs(query), 300);
+        });
+        internetSearchInput.addEventListener('keydown', event => {
+            if (event.key === 'Enter') { event.preventDefault(); hideInternetSongSuggestions(); autoSearchChord(); }
+            if (event.key === 'Escape') hideInternetSongSuggestions();
+        });
+        document.addEventListener('click', event => {
+            if (!document.getElementById('internet-search-control').contains(event.target)) hideInternetSongSuggestions();
+        });
+
+        function applySongSourceMode(value = songSourceMode) {
+            if (!['drive', 'local', 'both'].includes(value)) value = 'both';
+            songSourceMode = value;
+            localStorage.setItem(songSourceStorageKey, value);
+            document.querySelectorAll('[data-source-mode]').forEach(button => {
+                const selected = button.dataset.sourceMode === value;
+                button.setAttribute('aria-pressed', String(selected));
+                button.classList.toggle('bg-emerald-600', selected);
+                button.classList.toggle('text-white', selected);
+                button.classList.toggle('text-slate-300', !selected);
+            });
+            document.getElementById('drive-source-controls').classList.toggle('hidden', value === 'local');
+            document.getElementById('local-source-controls').classList.toggle('hidden', value === 'drive');
+            document.getElementById('drive-tools-divider').classList.toggle('hidden', value !== 'both');
+        }
+
+        applySongSourceMode(songSourceMode);
 
         setInterval(function() {
             document.getElementById('display-time').innerText = new Date().toLocaleTimeString('th-TH', { hour12: false, hour: '2-digit', minute: '2-digit' });
@@ -282,28 +478,251 @@
             imgTag.onerror = function() { this.src = fallback; this.onerror = null; };
         }
 
-        function getLocation() {
-            var listContainer = document.getElementById('venue-list');
-            listContainer.innerHTML = "<p class='text-[10px] text-emerald-500 animate-pulse'>กำลังหาตำแหน่งร้าน...</p>";
-            if (!navigator.geolocation) { alert("อุปกรณ์ไม่รองรับ GPS"); return; }
-            navigator.geolocation.getCurrentPosition(function(pos) {
-                var lat = pos.coords.latitude;
-                var lon = pos.coords.longitude;
-                var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat + '&lon=' + lon + '&zoom=18';
-                fetch(url).then(res => res.json()).then(data => {
-                    var addr = data.address;
-                    var names = [addr.amenity, addr.building, addr.shop, addr.tourism, addr.leisure, addr.restaurant, addr.bar, addr.cafe].filter(Boolean);
-                    listContainer.innerHTML = "";
-                    if (names.length === 0) { listContainer.innerHTML = "<p class='text-[10px] text-slate-500'>ไม่พบชื่อร้าน ลองพิมพ์เองนะครับ</p>"; return; }
-                    names.forEach(name => {
-                        var pill = document.createElement('button');
-                        pill.className = "bg-slate-800 text-[10px] px-3 py-2 rounded-full border border-slate-700 text-emerald-400 font-bold";
-                        pill.innerText = name;
-                        pill.onclick = () => { document.getElementById('venue-input').value = name; listContainer.innerHTML = ""; };
-                        listContainer.appendChild(pill);
+        let nearbyVenueCache = null;
+
+        function distanceBetweenMeters(lat1, lon1, lat2, lon2) {
+            const toRadians = value => value * Math.PI / 180;
+            const dLat = toRadians(lat2 - lat1);
+            const dLon = toRadians(lon2 - lon1);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) * Math.sin(dLon / 2) ** 2;
+            return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        async function fetchNearbyVenueElements(query) {
+            const endpoints = [
+                'https://ovp.dresel.systems/api-as/interpreter',
+                'https://overpass.private.coffee/api/interpreter',
+                'https://overpass-api.de/api/interpreter'
+            ];
+            let lastError = null;
+            for (const endpoint of endpoints) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 15000);
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                        body: new URLSearchParams({ data: query }),
+                        signal: controller.signal,
+                        referrerPolicy: 'origin'
                     });
-                }).catch(() => { listContainer.innerHTML = ""; });
-            }, () => { alert("กรุณาเปิด GPS ครับ"); listContainer.innerHTML = ""; }, { enableHighAccuracy: true });
+                    if (response.status === 429 || response.status === 406) {
+                        const limited = new Error('rate_limited');
+                        limited.status = response.status;
+                        throw limited;
+                    }
+                    if (!response.ok) {
+                        lastError = new Error(`overpass_http_${response.status}`);
+                        continue;
+                    }
+                    const data = await response.json();
+                    if (!Array.isArray(data.elements)) throw new Error('invalid_overpass_response');
+                    return data.elements;
+                } catch (error) {
+                    if (error.status === 429 || error.status === 406) throw error;
+                    lastError = error;
+                } finally {
+                    clearTimeout(timeoutId);
+                }
+            }
+            throw lastError || new Error('overpass_unavailable');
+        }
+
+        function renderNearbyVenues(elements, userLat, userLon, accuracy, radiusMeters = 20000, visibleLimit = 50) {
+            const listContainer = document.getElementById('venue-list');
+            const venueInput = document.getElementById('venue-input');
+            const categoryLabels = {
+                restaurant: 'ร้านอาหาร',
+                pub: 'ผับ',
+                bar: 'บาร์',
+                cafe: 'คาเฟ่',
+                fast_food: 'ฟาสต์ฟู้ด',
+                food_court: 'ศูนย์อาหาร',
+                biergarten: 'ลานเบียร์'
+            };
+            const radiusKm = radiusMeters / 1000;
+            const seen = new Set();
+            const venues = (elements || []).map(element => {
+                const tags = element.tags || {};
+                const point = element.center || element;
+                const lat = Number(point.lat);
+                const lon = Number(point.lon);
+                const name = String(tags.name || tags.brand || tags.operator || '').trim();
+                if (!name || !categoryLabels[tags.amenity] || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+                const key = `${name.toLocaleLowerCase('th')}|${tags.amenity}|${lat.toFixed(4)}|${lon.toFixed(4)}`;
+                if (seen.has(key)) return null;
+                seen.add(key);
+                return {
+                    name,
+                    category: categoryLabels[tags.amenity],
+                    distance: distanceBetweenMeters(userLat, userLon, lat, lon),
+                    address: [tags['addr:street'], tags['addr:suburb'] || tags['addr:city']].filter(Boolean).join(', ')
+                };
+            }).filter(Boolean).sort((a, b) => a.distance - b.distance);
+
+            listContainer.replaceChildren();
+            if (venues.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'w-full rounded-lg bg-slate-900 p-2 text-[10px] text-amber-400';
+                empty.textContent = `ไม่พบร้านกินดื่มที่มีชื่อในระยะ ${radiusKm} กม. ข้อมูลแผนที่อาจไม่ครบ ลองพิมพ์ชื่อร้านเองได้ครับ`;
+                listContainer.appendChild(empty);
+                return;
+            }
+
+            const shown = venues.slice(0, visibleLimit);
+            const summary = document.createElement('p');
+            summary.className = 'w-full px-1 py-1 text-[10px] text-slate-400';
+            const accuracyText = Number.isFinite(accuracy) ? ` · GPS คลาดเคลื่อนประมาณ ${Math.round(accuracy)} ม.` : '';
+            summary.textContent = `พบ ${venues.length} แห่งในระยะ ${radiusKm} กม. แสดง ${shown.length} แห่งที่ใกล้ที่สุด${accuracyText}`;
+            listContainer.appendChild(summary);
+
+            const results = document.createElement('div');
+            results.className = 'flex w-full flex-col gap-1';
+            shown.forEach(venue => {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left text-white active:bg-slate-700';
+                const mainLine = document.createElement('span');
+                mainLine.className = 'flex w-full items-center justify-between gap-2 text-xs';
+                const name = document.createElement('span');
+                name.className = 'min-w-0 flex-1 truncate font-bold';
+                name.textContent = venue.name;
+                const distance = document.createElement('span');
+                distance.className = 'shrink-0 text-[10px] text-emerald-400';
+                distance.textContent = `${venue.category} · ${venue.distance < 1000 ? `${Math.round(venue.distance / 10) * 10} ม.` : `${(venue.distance / 1000).toFixed(1)} กม.`}`;
+                mainLine.append(name, distance);
+                option.appendChild(mainLine);
+                if (venue.address) {
+                    const address = document.createElement('span');
+                    address.className = 'mt-1 block truncate text-[10px] text-slate-400';
+                    address.textContent = venue.address;
+                    option.appendChild(address);
+                }
+                option.addEventListener('click', () => {
+                    venueInput.value = venue.name;
+                    listContainer.replaceChildren();
+                    venueInput.focus();
+                });
+                results.appendChild(option);
+            });
+            listContainer.appendChild(results);
+            if (shown.length < venues.length) {
+                const remaining = venues.length - shown.length;
+                const nextBatch = Math.min(50, remaining);
+                const moreButton = document.createElement('button');
+                moreButton.type = 'button';
+                moreButton.className = 'w-full rounded-lg border border-slate-700 bg-slate-800 p-2 text-center text-[11px] font-bold text-emerald-300 active:bg-slate-700';
+                moreButton.textContent = `แสดงเพิ่มอีก ${nextBatch} ร้าน (${shown.length} จาก ${venues.length})`;
+                moreButton.addEventListener('click', () => renderNearbyVenues(elements, userLat, userLon, accuracy, radiusMeters, shown.length + 50));
+                listContainer.appendChild(moreButton);
+            }
+        }
+
+        function getLocation(radiusMeters = 20000) {
+            const listContainer = document.getElementById('venue-list');
+            const locateButton = document.getElementById('venue-location-btn');
+            const radiusKm = radiusMeters / 1000;
+            const showMessage = (message, tone = 'text-slate-400') => {
+                listContainer.replaceChildren();
+                const paragraph = document.createElement('p');
+                paragraph.className = `w-full text-[10px] ${tone}`;
+                paragraph.textContent = message;
+                listContainer.appendChild(paragraph);
+            };
+
+            if (!navigator.geolocation) {
+                showMessage('เบราว์เซอร์นี้ไม่รองรับ GPS พิมพ์ชื่อร้านเองได้เลยครับ', 'text-amber-400');
+                return;
+            }
+
+            locateButton.disabled = true;
+            locateButton.setAttribute('aria-busy', 'true');
+            showMessage(`กำลังค้นหาร้านอาหาร ผับ บาร์ คาเฟ่ ฟาสต์ฟู้ด ศูนย์อาหาร และลานเบียร์ในระยะ ${radiusKm} กม....`, 'text-emerald-400');
+            navigator.geolocation.getCurrentPosition(async function(pos) {
+                try {
+                    const latitude = pos.coords.latitude;
+                    const longitude = pos.coords.longitude;
+                    const cacheKey = `${latitude.toFixed(4)},${longitude.toFixed(4)}|${radiusMeters}`;
+                    if (nearbyVenueCache && nearbyVenueCache.key === cacheKey && Date.now() - nearbyVenueCache.timestamp < 300000) {
+                        renderNearbyVenues(nearbyVenueCache.elements, latitude, longitude, pos.coords.accuracy, radiusMeters);
+                        return;
+                    }
+                    const query = `[out:json][timeout:12];(nwr(around:${radiusMeters},${latitude},${longitude})["amenity"~"^(restaurant|pub|bar|cafe|fast_food|food_court|biergarten)$"];);out center tags;`;
+                    const elements = await fetchNearbyVenueElements(query);
+                    nearbyVenueCache = { key: cacheKey, timestamp: Date.now(), elements };
+                    renderNearbyVenues(elements, latitude, longitude, pos.coords.accuracy, radiusMeters);
+                } catch (error) {
+                    if (error.status === 429 || error.status === 406) {
+                        showMessage('บริการค้นหาร้านกำลังมีคำขอมาก กรุณารอประมาณ 30 วินาทีแล้วลองอีกครั้ง หรือพิมพ์ชื่อร้านเองครับ', 'text-amber-400');
+                    } else if (error.name === 'AbortError') {
+                        showMessage('ค้นหาร้านใช้เวลานานเกินไป ลองอีกครั้งภายหลัง หรือพิมพ์ชื่อร้านเองครับ', 'text-amber-400');
+                    } else {
+                        showMessage('บริการแผนที่ยังค้นหาไม่ได้ในตอนนี้ ลองอีกครั้งภายหลัง หรือพิมพ์ชื่อร้านเองครับ', 'text-amber-400');
+                    }
+                } finally {
+                    locateButton.disabled = false;
+                    locateButton.removeAttribute('aria-busy');
+                }
+            }, function(error) {
+                const message = error?.code === 1
+                    ? 'ยังไม่ได้อนุญาตใช้ตำแหน่ง อนุญาต GPS หรือพิมพ์ชื่อร้านเองได้ครับ'
+                    : error?.code === 3
+                        ? 'ค้นหาตำแหน่งนานเกินไป ลองอีกครั้งหรือพิมพ์ชื่อร้านเองครับ'
+                        : 'หาตำแหน่งไม่สำเร็จ ตรวจการตั้งค่า GPS แล้วลองอีกครั้ง หรือพิมพ์ชื่อร้านเองครับ';
+                showMessage(message, 'text-amber-400');
+                locateButton.disabled = false;
+                locateButton.removeAttribute('aria-busy');
+            }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 120000 });
+        }
+
+        function renderRequestHistory(items) {
+            const container = document.getElementById('history-container');
+            const historyItems = Array.isArray(items) ? items.filter(item => item && typeof item === 'object') : [];
+            const signature = JSON.stringify(historyItems.map(item => [item.id, item.song_name, item.customer_name, item.status, item.created_at]));
+            if (container.dataset.historySignature === signature) return;
+
+            const previousScrollTop = container.scrollTop;
+            container.replaceChildren();
+            container.dataset.historySignature = signature;
+            if (!historyItems.length) {
+                const empty = document.createElement('p');
+                empty.className = 'rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-[10px] text-slate-500';
+                empty.textContent = 'ยังไม่มีประวัติคำขอเพลง';
+                container.appendChild(empty);
+                container.scrollTop = 0;
+                return;
+            }
+
+            historyItems.forEach(request => {
+                const card = document.createElement('div');
+                card.className = 'flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5';
+                const details = document.createElement('div');
+                details.className = 'min-w-0 flex-1';
+                const song = document.createElement('p');
+                song.className = 'break-words text-xs font-bold text-white';
+                song.textContent = String(request.song_name || 'ไม่ระบุชื่อเพลง');
+                const customer = document.createElement('p');
+                customer.className = 'mt-1 truncate text-[10px] text-slate-400';
+                const customerName = String(request.customer_name || '').trim();
+                customer.textContent = customerName ? `ผู้ขอเพลง: ${customerName}` : 'ผู้ขอเพลง: ไม่ระบุชื่อ';
+                const timestamp = document.createElement('p');
+                timestamp.className = 'mt-1 text-[9px] text-slate-500';
+                const date = request.created_at ? new Date(request.created_at) : null;
+                timestamp.textContent = date && Number.isFinite(date.getTime())
+                    ? date.toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })
+                    : '';
+                details.append(song, customer, timestamp);
+
+                const status = document.createElement('span');
+                const played = request.status === 'played';
+                status.className = played
+                    ? 'shrink-0 rounded-full bg-emerald-950 px-2 py-1 text-[9px] font-bold text-emerald-300'
+                    : 'shrink-0 rounded-full bg-slate-800 px-2 py-1 text-[9px] font-bold text-slate-300';
+                status.textContent = played ? 'เล่นแล้ว' : request.status === 'declined' ? 'ปฏิเสธแล้ว' : 'จัดการแล้ว';
+                card.append(details, status);
+                container.appendChild(card);
+            });
+            container.scrollTop = Math.min(previousScrollTop, container.scrollHeight);
         }
 
         function applyDashboard(result) {
@@ -312,20 +731,26 @@
             document.getElementById('venue-input').value = musician.current_venue || '';
             document.getElementById('display-artist-name').innerText = musician.display_name || '';
             updateProfileImage(musician.social_contact, musician.display_name);
-            if (!driveFolderLoaded) {
-                driveFolderId = typeof musician.drive_folder_id === 'string' ? musician.drive_folder_id : '';
-                let savedDriveLink = '';
-                try { savedDriveLink = localStorage.getItem('local_drive_link_' + artistId) || ''; } catch (_) {}
-                if (driveFolderId) {
-                    document.getElementById('drive-folder-input').value = `https://drive.google.com/drive/folders/${driveFolderId}`;
-                    try { localStorage.removeItem('local_drive_link_' + artistId); } catch (_) {}
-                } else if (savedDriveLink) {
-                    document.getElementById('drive-folder-input').value = savedDriveLink;
-                }
-                driveFolderLoaded = true;
+            configuredDriveFolderId = typeof musician.drive_folder_id === 'string' ? musician.drive_folder_id : '';
+            const savedDriveLink = localStorage.getItem('local_drive_link_' + artistId);
+            const savedFolderId = savedDriveLink ? getDriveFolderDetails(savedDriveLink).folderId : '';
+            if (configuredDriveFolderId) {
+                configuredDriveFolderUrl = savedFolderId === configuredDriveFolderId
+                    ? savedDriveLink
+                    : `https://drive.google.com/drive/folders/${configuredDriveFolderId}`;
+                document.getElementById('drive-folder-input').value = configuredDriveFolderUrl;
+                localStorage.setItem('local_drive_link_' + artistId, configuredDriveFolderUrl);
+                updateDriveFolderStatus('ใช้โฟลเดอร์ Drive ที่ผูกกับวงไว้ · กดค้นหาเพื่อโหลด');
+            } else if (savedDriveLink) {
+                configuredDriveFolderUrl = '';
+                document.getElementById('drive-folder-input').value = savedDriveLink;
+                updateDriveFolderStatus('มีลิงก์โฟลเดอร์แล้ว · กดค้นหาและยืนยันด้วย PIN เพื่อตั้งใช้ร่วมกัน');
+            } else {
+                configuredDriveFolderUrl = '';
             }
             updateUI();
-            (result.requests || []).forEach(r => draw(r));
+            (result.requests || []).forEach(r => draw(r, true));
+            renderRequestHistory(result.history || []);
         }
 
         async function load() {
@@ -333,16 +758,61 @@
             applyDashboard(result);
         }
 
+        function renderSongRequestNotice() {
+            const notice = document.getElementById('song-request-notice');
+            const title = document.getElementById('song-request-notice-title');
+            const song = document.getElementById('song-request-notice-song');
+            const action = document.getElementById('song-request-notice-action');
+            const count = pendingSongRequests.size;
+            notice.classList.toggle('is-active', count > 0);
+            if (!count) {
+                title.textContent = 'ยังไม่มีคำขอใหม่';
+                song.textContent = 'คำขอเพลงจากลูกค้าจะแสดงตรงนี้';
+                action.classList.add('hidden');
+                return;
+            }
+            const pending = Array.from(pendingSongRequests.values());
+            const latest = pending[pending.length - 1];
+            title.textContent = `มีคำขอเพลงรอตอบ ${count} รายการ`;
+            song.textContent = latest.customerName
+                ? `ล่าสุด: ${latest.customerName} ขอเพลง ${latest.songName}`
+                : `ล่าสุด: ${latest.songName} · ไม่ระบุชื่อผู้ขอ`;
+            action.classList.remove('hidden');
+        }
+
+        function showRequestQueue() {
+            pendingSongRequests.clear();
+            renderSongRequestNotice();
+            const mainContent = document.getElementById('main-content');
+            const queue = document.getElementById('queue-container');
+            const mainRect = mainContent.getBoundingClientRect();
+            const queueRect = queue.getBoundingClientRect();
+            const targetTop = mainContent.scrollTop + queueRect.top - mainRect.top;
+            mainContent.scrollTo({ top: targetTop, behavior: 'smooth' });
+        }
+
         async function toggleSystem() {
-            const venue = document.getElementById('venue-input').value || 'ร้านประจำ';
+            const venueInput = document.getElementById('venue-input');
+            const venue = venueInput.value.trim();
             const next = !isSystemOpen;
+            if (next && !venue) {
+                const venueList = document.getElementById('venue-list');
+                venueList.replaceChildren();
+                const message = document.createElement('p');
+                message.className = 'w-full text-[10px] text-amber-400';
+                message.textContent = 'กรุณาพิมพ์ชื่อร้าน หรือเลือกชื่อจาก GPS ก่อนเปิดระบบครับ';
+                venueList.appendChild(message);
+                venueInput.focus();
+                return;
+            }
             try {
                 const result = await adminCall('set_state', { isActive: next, venue });
                 isSystemOpen = result.isActive;
                 updateUI();
                 if (!next) {
                     document.getElementById('queue-container').innerHTML = '';
-                    document.getElementById('history-container').innerHTML = '';
+                    pendingSongRequests.clear();
+                    renderSongRequestNotice();
                 }
             } catch (_) { alert('เปลี่ยนสถานะระบบไม่สำเร็จ กรุณาลองใหม่'); }
         }
@@ -362,16 +832,18 @@
             }
         }
 
-        function draw(req) {
+        function draw(req, notify = false) {
             if (document.getElementById('card-' + req.id)) return;
             var container = document.getElementById('queue-container');
             var div = document.createElement('div');
             div.id = 'card-' + req.id;
             div.className = "request-card bg-slate-900 border-l-4 border-emerald-500 p-4 rounded-xl flex justify-between items-center shadow-lg";
             const details = document.createElement('div');
+            details.className = 'min-w-0 flex-1';
             const customer = document.createElement('p');
-            customer.className = "text-[9px] text-slate-500 font-bold mb-1 uppercase tracking-tighter";
-            customer.textContent = 'Request: ' + (req.customer_name || "Guest");
+            const customerName = String(req.customer_name || '').trim();
+            customer.className = 'mb-1 truncate text-[11px] font-bold text-amber-300';
+            customer.textContent = customerName ? `ผู้ขอเพลง: ${customerName}` : 'ผู้ขอเพลง: ไม่ระบุชื่อ';
             const song = document.createElement('h3');
             song.className = "text-base font-black text-white leading-tight";
             song.textContent = req.song_name || '';
@@ -389,7 +861,13 @@
             actions.append(accept, decline);
             div.append(details, actions);
             container.prepend(div);
-            document.getElementById('main-content').scrollTo({ top: 0, behavior: 'smooth' });
+            if (notify) {
+                pendingSongRequests.set(String(req.id), {
+                    songName: String(req.song_name || 'ไม่ระบุชื่อเพลง'),
+                    customerName: String(req.customer_name || '').trim()
+                });
+                renderSongRequestNotice();
+            }
         }
 
         let scrollTimer;
@@ -397,6 +875,11 @@
         let scrollSpeed = 100;
 
         function solve(id, status, songName) {
+            if (status === 'ok' && savedQueueScrollTop === null) {
+                savedQueueScrollTop = document.getElementById('main-content').scrollTop;
+            }
+            pendingSongRequests.delete(String(id));
+            renderSongRequestNotice();
             var card = document.getElementById('card-' + id);
             if (card) {
                 var btnArea = card.querySelector('.btn-area');
@@ -435,6 +918,91 @@
             return String(name || '').replace(/\.(png|jpe?g|gif|webp|bmp|heic|avif)$/i, '').trim();
         }
 
+        function normalizeSongMatchValue(value) {
+            return driveSongTitle(value).normalize('NFKC').toLocaleLowerCase('th').replace(/[\s\p{P}\p{S}]/gu, '');
+        }
+
+        function songNameSimilarity(left, right) {
+            const a = normalizeSongMatchValue(left);
+            const b = normalizeSongMatchValue(right);
+            if (!a || !b) return 0;
+            if (a === b) return 1;
+            if (Math.min(a.length, b.length) < 3) return 0;
+            if (a.includes(b) || b.includes(a)) return Math.min(a.length, b.length) / Math.max(a.length, b.length);
+            const bigrams = value => {
+                const chars = Array.from(value);
+                const pairs = new Set();
+                for (let i = 0; i < chars.length - 1; i++) pairs.add(chars[i] + chars[i + 1]);
+                return pairs;
+            };
+            const aPairs = bigrams(a);
+            const bPairs = bigrams(b);
+            let shared = 0;
+            aPairs.forEach(pair => { if (bPairs.has(pair)) shared++; });
+            return aPairs.size + bPairs.size ? (2 * shared) / (aPairs.size + bPairs.size) : 0;
+        }
+
+        function findDriveSongCandidates(requestedName) {
+            const target = normalizeSongMatchValue(requestedName);
+            const exact = driveSongFiles.filter(file => normalizeSongMatchValue(file.name) === target);
+            if (exact.length) return exact.map(file => ({ file, score: 1 }));
+            if (target.length < 3) return [];
+            return driveSongFiles.map(file => ({ file, score: songNameSimilarity(requestedName, file.name) }))
+                .filter(candidate => candidate.score >= 0.38)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 5);
+        }
+
+        function renderDriveSongCandidates(candidates, requestedName) {
+            document.body.classList.remove('drive-image-active');
+            resetViewerDisplay();
+            document.getElementById('drive-browser').classList.remove('hidden');
+            document.getElementById('drive-song-search').value = requestedName;
+            const list = document.getElementById('drive-song-list');
+            list.replaceChildren();
+            document.getElementById('drive-song-count').textContent = `${candidates.length} ตัวเลือก`;
+            const allExact = candidates.every(candidate => candidate.score === 1);
+            showDriveSongMessage(allExact
+                ? 'พบรูปชื่อเดียวกันหลายรายการ กรุณาเลือกไฟล์ที่ต้องการ'
+                : `พบชื่อใกล้เคียงกับ “${requestedName}” ใน Drive กรุณาเลือกเพลงที่ถูกต้อง`);
+            candidates.forEach(candidate => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'w-full rounded-lg px-3 py-3 text-left text-sm font-bold text-white hover:bg-slate-800 focus:bg-slate-800 focus:outline-none';
+                button.textContent = driveSongTitle(candidate.file.name);
+                button.addEventListener('click', () => showDriveSong(candidate.file));
+                list.append(button);
+            });
+            document.getElementById('local-song-search-panel').classList.toggle('hidden', songSourceMode === 'drive');
+            document.getElementById('drive-internet-fallback-btn').classList.add('hidden');
+            document.getElementById('local-song-message').textContent = songSourceMode === 'drive'
+                ? 'กำลังแสดงตัวเลือกจาก Google Drive'
+                : (localSongFolderConfigured
+                    ? `เลือกโฟลเดอร์ ${localSongFolderName} (${localSongFiles.length} รูป) หรือค้นต่อในอินเทอร์เน็ต`
+                    : 'เลือกโฟลเดอร์รูปเพลงเพื่อค้นต่อ หรือค้นอินเทอร์เน็ต');
+        }
+
+        function showDriveInternetFallback(message, requestedName) {
+            document.body.classList.remove('drive-image-active');
+            resetViewerDisplay();
+            document.getElementById('drive-browser').classList.remove('hidden');
+            document.getElementById('drive-song-search').value = requestedName;
+            document.getElementById('drive-song-count').textContent = '0 ตัวเลือก';
+            document.getElementById('drive-song-list').replaceChildren();
+            showDriveSongMessage(songSourceMode === 'drive'
+                ? `${message} กดค้นอินเทอร์เน็ตเพื่อค้นต่อได้เลย`
+                : `${message} ขั้นต่อไปค้นในโฟลเดอร์เครื่อง (ถ้าเลือกไว้) หรือค้นอินเทอร์เน็ต`);
+            document.getElementById('local-song-search-panel').classList.toggle('hidden', songSourceMode === 'drive');
+            document.getElementById('local-song-list').replaceChildren();
+            document.getElementById('local-song-message').textContent = localSongFolderConfigured
+                ? `กำลังค้น ${localSongFolderName} (${localSongFiles.length} รูป) ในเครื่องนี้`
+                : (songSourceMode === 'local'
+                    ? 'ยังไม่ได้เลือกโฟลเดอร์ในเครื่อง · เลือกโฟลเดอร์หรือค้นอินเทอร์เน็ต'
+                    : 'ยังไม่ได้เพิ่มโฟลเดอร์ในเครื่อง (ไม่บังคับ) · ค้นอินเทอร์เน็ตต่อได้');
+            document.getElementById('drive-internet-fallback-btn').classList.toggle('hidden', localSongFolderConfigured);
+            if (localSongFolderConfigured) renderLocalSongCandidates(localSongFiles);
+        }
+
         function showDriveSongMessage(message, isError = false) {
             const status = document.getElementById('drive-song-message');
             status.textContent = message;
@@ -446,11 +1014,21 @@
         }
 
         function renderDriveSongs() {
+            document.getElementById('drive-internet-fallback-btn').classList.add('hidden');
+            document.getElementById('local-song-search-panel').classList.add('hidden');
             const query = document.getElementById('drive-song-search').value.trim().toLocaleLowerCase('th');
             const list = document.getElementById('drive-song-list');
-            const matches = driveSongFiles.filter(file => driveSongTitle(file.name).toLocaleLowerCase('th').includes(query));
+            const sortMode = document.getElementById('drive-song-sort')?.value || driveSongSortMode;
+            const locale = sortMode.startsWith('en-') ? 'en' : 'th';
+            const direction = sortMode.endsWith('-desc') ? -1 : 1;
+            const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
+            const matches = driveSongFiles.filter(file => driveSongTitle(file.name).toLocaleLowerCase('th').includes(query))
+                .slice()
+                .sort((a, b) => direction * collator.compare(driveSongTitle(a.name), driveSongTitle(b.name)));
             list.replaceChildren();
-            document.getElementById('drive-song-count').textContent = `${matches.length} เพลง`;
+            document.getElementById('drive-song-count').textContent = matches.length === driveSongFiles.length
+                ? `${driveSongFiles.length} เพลง`
+                : `${matches.length} / ${driveSongFiles.length} เพลง`;
             if (!matches.length) {
                 showDriveSongMessage(driveSongFiles.length ? 'ไม่พบเพลงที่ตรงกับคำค้น' : 'ยังไม่มีรูปเพลงในโฟลเดอร์นี้');
                 return;
@@ -466,40 +1044,92 @@
             }
         }
 
-        async function loadDriveSongs() {
-            if (!driveFolderId) return alert('กรุณาวางลิงก์โฟลเดอร์ Google Drive และยืนยันด้วย PIN ก่อนใช้งาน');
+        function updateDriveFolderStatus(message) {
+            const status = document.getElementById('drive-folder-status');
+            if (!status) return;
+            status.textContent = message;
+            status.title = `${message}${driveFolderId ? ` · ID ${driveFolderId}` : ''}`;
+        }
+
+        document.getElementById('drive-folder-input').addEventListener('input', () => {
+            updateDriveFolderStatus('ลิงก์โฟลเดอร์เปลี่ยนแล้ว · หากเป็นโฟลเดอร์ใหม่ ระบบจะขอ PIN เพื่อยืนยัน');
+        });
+
+        async function loadDriveSongs({ quiet = false } = {}) {
+            const folderUrl = document.getElementById('drive-folder-input').value.trim();
+            const { folderId, resourceKey } = getDriveFolderDetails(folderUrl);
+            if (!folderId) {
+                if (!quiet) alert('กรุณาวางลิงก์โฟลเดอร์ Google Drive ที่ถูกต้อง');
+                return false;
+            }
+            if (folderId !== configuredDriveFolderId || folderUrl !== configuredDriveFolderUrl) {
+                const settingsPin = prompt('ยืนยันการตั้งค่าโฟลเดอร์ Drive ด้วย PIN ตั้งค่าเดิม 6 หลัก');
+                if (!settingsPin) return false;
+                try {
+                    await adminCall('set_drive_folder', { folderId, resourceKey, settingsPin });
+                    configuredDriveFolderId = folderId;
+                    configuredDriveFolderUrl = folderUrl;
+                } catch (error) {
+                    const message = error?.message || 'บันทึกโฟลเดอร์ Drive ไม่สำเร็จ';
+                    alert(message.includes('GOOGLE_DRIVE_API_KEY')
+                        ? 'ระบบ Production ยังไม่ได้ตั้งค่าการเชื่อมต่อ Google Drive'
+                        : message);
+                    return false;
+                }
+            }
+            leaveInternetImageSearchMode();
+            driveFolderId = folderId;
+            driveFolderResourceKey = resourceKey;
+            driveFolderDisplayName = '';
+            updateDriveFolderStatus(`กำลังโหลดโฟลเดอร์ Drive · ${folderId.slice(0, 8)}…`);
+            localStorage.setItem('local_drive_link_' + artistId, folderUrl);
             document.getElementById('drive-browser').classList.remove('hidden');
             document.getElementById('drive-song-list').replaceChildren();
             document.getElementById('drive-song-search').value = '';
             document.getElementById('drive-song-count').textContent = '';
             showDriveSongMessage('กำลังโหลดรายชื่อรูปเพลง...');
+            document.getElementById('drive-internet-fallback-btn').classList.add('hidden');
+            document.getElementById('local-song-search-panel').classList.add('hidden');
             driveSongFiles = [];
+            driveSongFilesLoaded = false;
+            loadedDriveFolderUrl = '';
             try {
                 let pageToken = '';
                 let pages = 0;
                 do {
-                    const result = await adminCall('drive_list', { pageToken });
+                    const result = await adminCall('drive_list', { folderId, resourceKey, pageToken });
+                    driveFolderDisplayName = result.folderName || result.folder?.name || driveFolderDisplayName;
                     driveSongFiles.push(...(result.files || []));
                     pageToken = result.nextPageToken || '';
                     pages += 1;
                     if (pages >= 10 && pageToken) throw new Error('โฟลเดอร์มีไฟล์จำนวนมากเกินไป กรุณาแยกรูปเพลงเป็นโฟลเดอร์ย่อย');
                 } while (pageToken);
                 driveSongFiles.sort((a, b) => driveSongTitle(a.name).localeCompare(driveSongTitle(b.name), 'th', { sensitivity: 'base', numeric: true }));
+                driveSongFilesLoaded = true;
+                loadedDriveFolderUrl = folderUrl;
+                updateDriveFolderStatus(driveFolderDisplayName
+                    ? `โฟลเดอร์ Drive: ${driveFolderDisplayName} · ${driveSongFiles.length} รูป`
+                    : `โฟลเดอร์ Drive ${folderId.slice(0, 8)}… · ${driveSongFiles.length} รูป`);
                 renderDriveSongs();
+                return true;
             } catch (error) {
                 console.error('Drive list error:', error);
                 const message = error?.message || '';
                 showDriveSongMessage(message.includes('GOOGLE_DRIVE_API_KEY')
                     ? 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ Google Drive ฝั่งระบบ'
                     : (message || 'โหลดรายชื่อไม่สำเร็จ ตรวจว่าตั้งโฟลเดอร์เป็น “ทุกคนที่มีลิงก์ดูได้” แล้วลองใหม่'), true);
+                return false;
             }
         }
 
         async function showDriveSong(file) {
+            leaveInternetImageSearchMode();
+            closeLocalFolderBrowser();
             resetViewerDisplay();
             const requestId = imageLoadSequence;
             const image = document.getElementById('main-chord-img');
             activeSongName = driveSongTitle(file.name);
+            updateNowPlayingLabel(activeSongName);
             image.alt = activeSongName;
             if (!driveImageHistoryEntry) {
                 const state = history.state && typeof history.state === 'object' ? history.state : {};
@@ -507,6 +1137,7 @@
                 driveImageHistoryEntry = true;
             }
             document.body.classList.add('drive-image-active');
+            document.body.classList.add('rqms-image-viewer-active');
             showDriveSongMessage('กำลังเปิดภาพต้นฉบับ...', false);
 
             try {
@@ -521,7 +1152,10 @@
                         action: 'drive_image',
                         artistId,
                         qrKey,
-                        fileId: file.id
+                        fileId: file.id,
+                        fileResourceKey: file.resourceKey,
+                        folderId: driveFolderId,
+                        folderResourceKey: driveFolderResourceKey
                     })
                 });
                 if (!response.ok) {
@@ -540,10 +1174,11 @@
                     container.scrollLeft = 0;
                     container.classList.remove('hidden');
                     document.getElementById('drive-image-status').classList.add('hidden');
+                    document.getElementById('viewer-toolbar').classList.remove('hidden');
                     document.getElementById('scroll-controls').classList.remove('hidden');
                     document.getElementById('image-zoom-controls').classList.remove('hidden');
                     resetImageZoom();
-                    document.getElementById('playing-song-label').textContent = 'Now Playing: ' + activeSongName;
+                    updateNowPlayingLabel(activeSongName);
                 };
                 image.onerror = () => {
                     if (requestId !== imageLoadSequence) return;
@@ -557,56 +1192,583 @@
             }
         }
 
-        function prepareChord(name) {
-            activeSongName = name;
-            document.getElementById('playing-song-label').innerText = 'Now Playing: ' + name;
+        async function prepareChord(name) {
+            activeSongName = String(name || '').trim();
+            internetImageSearchMode = false;
+            internetSearchReturnSongName = '';
+            document.getElementById('internet-search-input').value = activeSongName;
+            updateNowPlayingLabel(activeSongName);
             document.getElementById('chord-viewer-panel').classList.remove('hidden');
-            const normalized = String(name || '').trim().toLocaleLowerCase('th');
-            const match = driveSongFiles.find(file => driveSongTitle(file.name).trim().toLocaleLowerCase('th') === normalized);
-            if (match) showDriveSong(match);
+            document.getElementById('drive-browser').classList.remove('hidden');
+            document.getElementById('drive-song-list').classList.remove('hidden');
+            document.getElementById('internet-image-search-panel').classList.add('hidden');
+            document.getElementById('drive-song-search').value = activeSongName;
+            document.getElementById('drive-song-list').replaceChildren();
+            document.getElementById('local-song-list').replaceChildren();
+            document.getElementById('local-song-search-panel').classList.toggle('hidden', songSourceMode === 'drive');
+
+            const searchDrive = async () => {
+                const folderUrl = document.getElementById('drive-folder-input').value.trim();
+                if (!folderUrl) return { result: 'miss', message: 'ยังไม่ได้ใส่ลิงก์โฟลเดอร์ Google Drive' };
+                if (!driveSongFilesLoaded || loadedDriveFolderUrl !== folderUrl) {
+                    const loaded = await loadDriveSongs({ quiet: true });
+                    if (!loaded) return { result: 'miss', message: 'โหลดรายชื่อรูปเพลงจาก Drive ไม่สำเร็จ' };
+                }
+                const candidates = findDriveSongCandidates(activeSongName);
+                if (!candidates.length) return { result: 'miss', message: driveSongFiles.length
+                    ? `ไม่พบรูป “${activeSongName}” ใน Drive` : 'ในโฟลเดอร์ Drive ยังไม่มีรูปเพลง' };
+                if (candidates.length === 1 && candidates[0].score === 1) {
+                    document.getElementById('drive-internet-fallback-btn').classList.add('hidden');
+                    await showDriveSong(candidates[0].file);
+                    return { result: 'found' };
+                }
+                renderDriveSongCandidates(candidates, activeSongName);
+                return { result: 'choices' };
+            };
+
+            if (songSourceMode === 'drive' || songSourceMode === 'both') {
+                const driveResult = await searchDrive();
+                if (driveResult.result === 'found' || driveResult.result === 'choices') return;
+                if (songSourceMode === 'drive') {
+                    showDriveInternetFallback(`${driveResult.message} · ขั้นต่อไปค้นอินเทอร์เน็ต`, activeSongName);
+                    document.getElementById('local-song-search-panel').classList.add('hidden');
+                    document.getElementById('drive-internet-fallback-btn').classList.remove('hidden');
+                    return;
+                }
+            }
+
+            document.getElementById('local-song-search-panel').classList.remove('hidden');
+            if (!localSongFolderConfigured) {
+                document.getElementById('local-song-message').textContent = songSourceMode === 'local'
+                    ? 'ยังไม่ได้เลือกโฟลเดอร์รูปในเครื่อง · เลือกโฟลเดอร์หรือค้นอินเทอร์เน็ต'
+                    : 'ยังไม่ได้เพิ่มโฟลเดอร์ในเครื่อง (ไม่บังคับ) · ค้นอินเทอร์เน็ตต่อได้';
+                document.getElementById('drive-internet-fallback-btn').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('local-song-message').textContent = `กำลังค้น ${localSongFolderName} (${localSongFiles.length} รูป) ในเครื่องนี้`;
+            renderLocalSongCandidates(localSongFiles);
         }
 
         function saveAndOpenDrive() {
-            const folderUrl = document.getElementById('drive-folder-input').value.trim();
-            const { folderId, resourceKey } = getDriveFolderDetails(folderUrl);
-            if (!folderId) return alert('กรุณาวางลิงก์โฟลเดอร์ Google Drive ที่ถูกต้อง');
-            if (folderId === driveFolderId && !resourceKey) {
-                loadDriveSongs();
-                return;
-            }
-            pendingDriveFolderConfig = { folderId, resourceKey };
-            settingsPinForSave = '';
-            document.getElementById('settings-pin-title').textContent = 'ยืนยัน PIN ก่อนตั้ง/เปลี่ยนโฟลเดอร์ Drive';
-            document.getElementById('settings-pin-input').value = '';
-            document.getElementById('settings-pin-message').textContent = 'โฟลเดอร์นี้จะผูกกับวงและใช้ได้ทุกอุปกรณ์';
-            document.getElementById('settingsPinModal').classList.remove('hidden');
-            document.getElementById('settings-pin-input').focus();
+            loadDriveSongs();
         }
 
+        function renderLocalSongCandidates(files, { autoSearchOnMiss = true } = {}) {
+            const list = document.getElementById('local-song-list');
+            const target = normalizeSongMatchValue(activeSongName);
+            const exact = (files || []).filter(file => normalizeSongMatchValue(file.name) === target);
+            const candidates = exact.length
+                ? exact.map(file => ({ file, score: 1 }))
+                : (files || []).map(file => ({ file, score: songNameSimilarity(activeSongName, file.name) }))
+                    .filter(candidate => candidate.score >= 0.38)
+                    .sort((a, b) => b.score - a.score).slice(0, 8);
+            list.replaceChildren();
+            const message = document.getElementById('local-song-message');
+            if (!candidates.length) {
+                message.textContent = `ไม่พบชื่อที่ตรงหรือใกล้เคียงใน ${localSongFolderName || 'โฟลเดอร์ในเครื่อง'} (${files.length} รูป)`;
+                document.getElementById('drive-internet-fallback-btn').classList.toggle('hidden', autoSearchOnMiss);
+                if (autoSearchOnMiss) autoSearchChord();
+                else message.textContent += ' · เลือกชื่อจาก Drive หรือค้นอินเทอร์เน็ต';
+                return;
+            }
+            if (candidates.length === 1 && candidates[0].score === 1) {
+                message.textContent = 'พบรูปชื่อเดียวกัน กำลังเปิดรูปจากเครื่อง';
+                document.getElementById('drive-internet-fallback-btn').classList.add('hidden');
+                showLocalSong(candidates[0].file);
+                return;
+            }
+            message.textContent = `พบ ${candidates.length} รูปชื่อใกล้เคียง เลือกรูปที่ต้องการเปิด`;
+            document.getElementById('drive-internet-fallback-btn').classList.add('hidden');
+            candidates.forEach(({file}) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'w-full px-3 py-2 text-left text-xs font-bold text-white hover:bg-slate-800';
+                button.textContent = driveSongTitle(file.name);
+                button.addEventListener('click', () => showLocalSong(file));
+                list.append(button);
+            });
+        }
+
+        function showLocalSong(file) {
+            leaveInternetImageSearchMode();
+            closeLocalFolderBrowser();
+            resetViewerDisplay();
+            activeSongName = driveSongTitle(file.name);
+            updateNowPlayingLabel(activeSongName);
+            if (!driveImageHistoryEntry) {
+                const state = history.state && typeof history.state === 'object' ? history.state : {};
+                history.pushState({ ...state, rqmsDriveImageViewer: true }, '', location.href);
+                driveImageHistoryEntry = true;
+            }
+            const image = document.getElementById('main-chord-img');
+            image.alt = activeSongName;
+            image.onload = () => {
+                document.getElementById('img-container').scrollTop = 0;
+                document.getElementById('img-container').classList.remove('hidden');
+                document.getElementById('viewer-toolbar').classList.remove('hidden');
+                document.getElementById('scroll-controls').classList.remove('hidden');
+                document.getElementById('image-zoom-controls').classList.remove('hidden');
+                updateNowPlayingLabel(activeSongName);
+                resetImageZoom();
+            };
+            image.onerror = () => showDriveSongMessage('เปิดรูปจากเครื่องไม่สำเร็จ กรุณาเลือกรูปอื่น', true);
+            activeDriveImageUrl = URL.createObjectURL(file);
+            document.body.classList.add('drive-image-active');
+            document.body.classList.add('rqms-image-viewer-active');
+            image.src = activeDriveImageUrl;
+        }
+
+        function chooseLocalSongFolder() {
+            leaveInternetImageSearchMode();
+            document.getElementById('local-folder-picker').click();
+        }
+
+        function chooseLocalImages() {
+            leaveInternetImageSearchMode();
+            document.getElementById('local-image-picker').click();
+        }
+
+        function openLocalFolderBrowser() {
+            if (!localSongFolderConfigured || !localSongFiles.length) {
+                alert('กรุณาเลือกโฟลเดอร์รูปจากเครื่องก่อนครับ');
+                return;
+            }
+            leaveInternetImageSearchMode();
+            const browser = document.getElementById('local-folder-browser');
+            const list = document.getElementById('local-folder-browser-list');
+            const collator = new Intl.Collator('th', { sensitivity: 'base', numeric: true });
+            const files = localSongFiles.slice().sort((a, b) => collator.compare(driveSongTitle(a.name), driveSongTitle(b.name)));
+            document.getElementById('local-folder-browser-name').textContent = localSongFolderName;
+            document.getElementById('local-folder-browser-count').textContent = `${files.length} รูป · แตะชื่อรูปเพื่อเปิดเต็มจอ`;
+            list.replaceChildren();
+            files.forEach(file => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'block w-full px-4 py-3 text-left text-sm font-bold text-slate-100 hover:bg-slate-800 active:bg-slate-700';
+                button.textContent = driveSongTitle(file.name);
+                button.addEventListener('click', () => showLocalSong(file));
+                list.append(button);
+            });
+            browser.classList.remove('hidden');
+        }
+
+        function closeLocalFolderBrowser() {
+            document.getElementById('local-folder-browser')?.classList.add('hidden');
+        }
+
+        function openLocalSongDatabase() {
+            if (localSongDatabasePromise) return localSongDatabasePromise;
+            localSongDatabasePromise = new Promise((resolve, reject) => {
+                if (!window.indexedDB) return reject(new Error('เบราว์เซอร์นี้ไม่รองรับการเก็บโฟลเดอร์รูปในเครื่อง'));
+                const request = indexedDB.open('rqms_local_songs_' + (artistId || 'test'), 1);
+                request.onupgradeneeded = () => {
+                    if (!request.result.objectStoreNames.contains('items')) request.result.createObjectStore('items', { keyPath: 'key' });
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error || new Error('เปิดคลังรูปในเครื่องไม่สำเร็จ'));
+            });
+            return localSongDatabasePromise;
+        }
+
+        function updateLocalSongFolderLabel() {
+            const status = document.getElementById('local-folder-status');
+            if (localSongFolderConfigured) {
+                const sourceLabel = localSongSourceKind === 'images' ? 'รูปที่เลือก' : 'โฟลเดอร์';
+                status.textContent = `✓ ${sourceLabel}: ${localSongFolderName} · ${localSongFiles.length} รูป`;
+                status.title = `${sourceLabel}: ${localSongFolderName} (${localSongFiles.length} รูป)`;
+            } else {
+                status.textContent = 'รูปในอุปกรณ์ยังไม่ได้เลือก';
+                status.title = status.textContent;
+            }
+            const openButton = document.getElementById('local-folder-open-button');
+            if (openButton) openButton.disabled = !localSongFolderConfigured || !localSongFiles.length;
+        }
+
+        function imageFile(file) {
+            return file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|heic|avif)$/i.test(file.name || '');
+        }
+
+        async function saveLocalSongFolder(files, folderName, sourceKind = 'folder') {
+            const images = files.filter(imageFile);
+            if (!images.length) throw new Error('ไม่พบไฟล์รูปภาพในโฟลเดอร์ที่เลือก');
+            const db = await openLocalSongDatabase();
+            await new Promise((resolve, reject) => {
+                const transaction = db.transaction('items', 'readwrite');
+                const store = transaction.objectStore('items');
+                store.clear();
+                store.put({ key: '__folder__', kind: 'folder', name: folderName, sourceKind, count: images.length, savedAt: Date.now() });
+                images.forEach((file, index) => {
+                    const relativePath = file.webkitRelativePath || file.name || `image-${index + 1}`;
+                    store.put({ key: `image:${index}:${relativePath}`, kind: 'image', name: file.name, relativePath, type: file.type || 'image/jpeg', lastModified: file.lastModified || 0, blob: file.slice(0, file.size, file.type || 'image/jpeg') });
+                });
+                transaction.oncomplete = resolve;
+                transaction.onerror = () => reject(transaction.error || new Error('บันทึกโฟลเดอร์รูปไม่สำเร็จ'));
+                transaction.onabort = () => reject(transaction.error || new Error('พื้นที่เก็บรูปในเบราว์เซอร์อาจไม่พอ'));
+            });
+            localSongFolderName = folderName;
+            localSongSourceKind = sourceKind;
+            localSongFolderConfigured = true;
+            localSongFiles = images;
+            updateLocalSongFolderLabel();
+            try { await navigator.storage?.persist?.(); } catch (_) {}
+        }
+
+        async function restoreLocalSongFolder() {
+            try {
+                const db = await openLocalSongDatabase();
+                const rows = await new Promise((resolve, reject) => {
+                    const request = db.transaction('items', 'readonly').objectStore('items').getAll();
+                    request.onsuccess = () => resolve(request.result || []);
+                    request.onerror = () => reject(request.error);
+                });
+                const folder = rows.find(row => row.kind === 'folder');
+                if (!folder) return;
+                localSongFolderName = folder.name;
+                localSongSourceKind = folder.sourceKind || 'folder';
+                localSongFolderConfigured = true;
+                localSongFiles = rows.filter(row => row.kind === 'image').map(row => new File([row.blob], row.name, { type: row.type, lastModified: row.lastModified }));
+                updateLocalSongFolderLabel();
+            } catch (error) {
+                document.getElementById('local-folder-status').textContent = 'แตะเลือกโฟลเดอร์รูปในเครื่อง';
+                console.warn('Local song folder restore unavailable:', error?.message || error);
+            }
+        }
+
+        async function importLocalImages(event, sourceKind) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+            const firstPath = files[0]?.webkitRelativePath || '';
+            const sourceName = sourceKind === 'images'
+                ? 'Photos / Files'
+                : (firstPath.split('/').filter(Boolean)[0] || 'โฟลเดอร์รูปที่เลือก');
+            const message = document.getElementById('local-song-message');
+            document.getElementById('local-folder-button').disabled = true;
+            document.getElementById('local-pick-images').disabled = true;
+            if (message) message.textContent = `กำลังเก็บรูปจาก ${sourceName} ไว้ในเบราว์เซอร์นี้…`;
+            try {
+                await saveLocalSongFolder(files, sourceName, sourceKind);
+                if (message) message.textContent = `พร้อมใช้แล้ว · ${localSongFiles.length} รูป · เก็บในเบราว์เซอร์นี้ ไม่อัปโหลด`;
+                if (activeSongName) renderLocalSongCandidates(localSongFiles);
+            } catch (error) {
+                if (message) message.textContent = error?.message || 'เก็บรูปไม่สำเร็จ กรุณาลองใหม่';
+                console.error('Local image import error:', error);
+            } finally {
+                document.getElementById('local-folder-button').disabled = false;
+                document.getElementById('local-pick-images').disabled = false;
+                event.target.value = '';
+            }
+        }
+
+        document.getElementById('local-folder-picker').addEventListener('change', event => importLocalImages(event, 'folder'));
+        document.getElementById('local-image-picker').addEventListener('change', event => importLocalImages(event, 'images'));
         document.getElementById('drive-song-search').addEventListener('input', renderDriveSongs);
+        restoreLocalSongFolder();
+        const driveSongSortSelect = document.getElementById('drive-song-sort');
+        driveSongSortSelect.value = driveSongSortMode;
+        driveSongSortSelect.addEventListener('change', () => {
+            driveSongSortMode = driveSongSortSelect.value;
+            localStorage.setItem('drive_song_sort_' + (artistId || ''), driveSongSortMode);
+            renderDriveSongs();
+        });
 
         function loadLocalChord(event) {
             const file = event.target.files[0];
             if (file) {
+                leaveInternetImageSearchMode();
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     resetViewerDisplay();
+                    document.body.classList.add('drive-image-active', 'rqms-image-viewer-active');
                     const img = document.getElementById('main-chord-img');
                     img.src = e.target.result;
                     document.getElementById('img-container').classList.remove('hidden');
                     document.getElementById('img-container').scrollTop = 0;
+                    document.getElementById('viewer-toolbar').classList.remove('hidden');
                     document.getElementById('scroll-controls').classList.remove('hidden');
+                    document.getElementById('image-zoom-controls').classList.remove('hidden');
+                    resetImageZoom();
                 };
                 reader.readAsDataURL(file);
             }
         }
 
-        function autoSearchChord() {
-            if (!activeSongName) return alert("กรุณาเลือกเพลงจากคิวก่อนครับ");
+        function secureImageUrl(value) {
+            try {
+                const url = new URL(value);
+                return url.protocol === 'https:' ? url.href : '';
+            } catch (_) { return ''; }
+        }
+
+        function clearInternetImageCredit() {
+            const credit = document.getElementById('internet-image-credit');
+            if (credit) { credit.replaceChildren(); credit.classList.add('hidden'); }
+        }
+
+        function leaveInternetImageSearchMode() {
+            internetImageSearchMode = false;
+            internetSearchReturnSongName = '';
+            document.getElementById('internet-image-search-panel')?.classList.add('hidden');
+            clearInternetImageCredit();
+        }
+
+        function setInternetImageCredit(result) {
+            const credit = document.getElementById('internet-image-credit');
+            credit.replaceChildren();
+            const creator = result.creator || 'ไม่ระบุผู้สร้าง';
+            const licenseName = result.license ? result.license.toUpperCase() : 'ไม่ระบุสัญญาอนุญาต';
+            credit.append(document.createTextNode(`เครดิตภาพ: ${creator} · ${licenseName} · `));
+            const sourceUrl = secureImageUrl(result.foreign_landing_url);
+            const licenseUrl = secureImageUrl(result.license_url);
+            if (sourceUrl) {
+                const source = document.createElement('a');
+                source.href = sourceUrl; source.target = '_self'; source.rel = 'noopener noreferrer';
+                source.className = 'underline text-slate-300'; source.textContent = 'ที่มาภาพ';
+                credit.append(source);
+            }
+            if (licenseUrl) {
+                if (sourceUrl) credit.append(document.createTextNode(' · '));
+                const license = document.createElement('a');
+                license.href = licenseUrl; license.target = '_self'; license.rel = 'noopener noreferrer';
+                license.className = 'underline text-slate-300'; license.textContent = 'เงื่อนไขการใช้';
+                credit.append(license);
+            }
+            credit.classList.remove('hidden');
+        }
+
+        function renderInternetImageResults(results) {
+            const list = document.getElementById('internet-image-results');
+            list.replaceChildren();
+            const usable = (results || []).filter(item => secureImageUrl(item.url) && secureImageUrl(item.thumbnail));
+            document.getElementById('internet-image-result-count').textContent = `${usable.length} รูป`;
+            if (!usable.length) {
+                document.getElementById('internet-image-search-status').textContent = 'ไม่พบภาพที่เปิดดูได้ในคลังฟรี ลองค้นชื่อเพลงสั้นลง หรือค้นต่อใน Google Images';
+                document.getElementById('google-all-fallback-button').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('internet-image-search-status').textContent = 'แตะภาพที่ต้องการเพื่อเปิดในตัวดูรูปของ RQMS';
+            document.getElementById('google-all-fallback-button').classList.remove('hidden');
+            usable.forEach(result => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'overflow-hidden rounded-xl border border-slate-700 bg-slate-950 text-left active:scale-[.98]';
+                const image = document.createElement('img');
+                image.src = secureImageUrl(result.thumbnail);
+                image.alt = result.title || 'ผลค้นหารูปเพลง';
+                image.loading = 'lazy';
+                image.className = 'h-28 w-full bg-slate-800 object-contain sm:h-36';
+                image.onerror = () => { image.alt = 'ตัวอย่างภาพโหลดไม่สำเร็จ'; image.removeAttribute('src'); };
+                const info = document.createElement('span');
+                info.className = 'block p-2';
+                const title = document.createElement('span');
+                title.className = 'block line-clamp-2 text-[10px] font-bold text-white';
+                title.textContent = result.title || 'ไม่มีชื่อภาพ';
+                const license = document.createElement('span');
+                license.className = 'mt-1 block truncate text-[9px] text-slate-400';
+                license.textContent = `${result.creator || 'ไม่ระบุผู้สร้าง'} · ${result.license ? result.license.toUpperCase() : 'ไม่ระบุสิทธิ์'}`;
+                info.append(title, license); button.append(image, info);
+                button.addEventListener('click', () => showInternetSongImage(result));
+                list.append(button);
+            });
+        }
+
+        function hideInternetSongSuggestions() {
+            const list = document.getElementById('internet-song-suggestions');
+            list.classList.add('hidden');
+            document.getElementById('internet-search-input').setAttribute('aria-expanded', 'false');
+        }
+
+        function cancelInternetSongSuggestions() {
+            internetSongSearchSequence += 1;
+            if (internetSongSearchController) {
+                internetSongSearchController.abort();
+                internetSongSearchController = null;
+            }
+            hideInternetSongSuggestions();
+        }
+
+        async function searchInternetSongs(query) {
+            const input = document.getElementById('internet-search-input');
+            if (input.value.trim() !== query || query.length < 2) return;
+            if (internetSongSearchController) internetSongSearchController.abort();
+            const controller = new AbortController();
+            internetSongSearchController = controller;
+            const sequence = ++internetSongSearchSequence;
+            const list = document.getElementById('internet-song-suggestions');
+            const url = new URL('https://itunes.apple.com/search');
+            url.searchParams.set('term', query);
+            url.searchParams.set('entity', 'song');
+            url.searchParams.set('limit', '5');
+            url.searchParams.set('country', 'th');
+            try {
+                const response = await fetch(url.href, { signal: controller.signal });
+                if (!response.ok) throw new Error('ไม่สามารถโหลดรายชื่อเพลงได้');
+                const payload = await response.json();
+                if (sequence !== internetSongSearchSequence || input.value.trim() !== query) return;
+                list.replaceChildren();
+                const tracks = Array.isArray(payload.results) ? payload.results : [];
+                if (!tracks.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'p-3 text-xs text-slate-400';
+                    empty.textContent = 'ไม่พบเพลงที่ตรงกัน ลองพิมพ์ชื่อเพลงหรือศิลปินสั้นลง';
+                    list.append(empty);
+                } else {
+                    tracks.forEach(track => {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.setAttribute('role', 'option');
+                        button.className = 'flex w-full items-center gap-3 border-b border-slate-800 p-3 text-left last:border-0 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none';
+                        const artwork = document.createElement('img');
+                        artwork.className = 'h-10 w-10 shrink-0 rounded object-cover bg-slate-800';
+                        artwork.alt = '';
+                        artwork.loading = 'lazy';
+                        try {
+                            const artworkUrl = new URL(track.artworkUrl30);
+                            if (artworkUrl.protocol === 'https:' && (artworkUrl.hostname === 'mzstatic.com' || artworkUrl.hostname.endsWith('.mzstatic.com'))) {
+                                artwork.src = artworkUrl.href;
+                            }
+                        } catch (_) {}
+                        const info = document.createElement('span');
+                        info.className = 'min-w-0 flex-1';
+                        const title = document.createElement('span');
+                        title.className = 'block truncate text-xs font-bold text-white';
+                        title.textContent = track.trackName || 'ไม่มีชื่อเพลง';
+                        const artist = document.createElement('span');
+                        artist.className = 'block truncate text-[10px] text-slate-400';
+                        artist.textContent = track.artistName || 'ไม่ทราบชื่อศิลปิน';
+                        info.append(title, artist);
+                        button.append(artwork, info);
+                        button.addEventListener('click', () => {
+                            input.value = [track.trackName, track.artistName].filter(Boolean).join(' - ');
+                            updateInternetSearchAvailability();
+                            cancelInternetSongSuggestions();
+                            input.focus({ preventScroll: true });
+                        });
+                        list.append(button);
+                    });
+                }
+                list.classList.remove('hidden');
+                input.setAttribute('aria-expanded', 'true');
+            } catch (error) {
+                if (error?.name === 'AbortError' || sequence !== internetSongSearchSequence) return;
+                list.replaceChildren();
+                const message = document.createElement('p');
+                message.className = 'p-3 text-xs text-amber-300';
+                message.textContent = 'โหลดรายชื่อแนะนำไม่ได้ในตอนนี้ แต่ยังพิมพ์ชื่อเพลงแล้วกดค้นหาได้';
+                list.append(message);
+                list.classList.remove('hidden');
+                input.setAttribute('aria-expanded', 'true');
+            } finally {
+                if (internetSongSearchController === controller) internetSongSearchController = null;
+            }
+        }
+
+        async function autoSearchChord() {
+            const typedQuery = document.getElementById('internet-search-input').value.trim();
+            const searchTerm = typedQuery || activeSongName;
+            if (!searchTerm) return alert('พิมพ์ชื่อเพลงที่ต้องการค้นก่อนครับ');
+            hideInternetSongSuggestions();
+            closeLocalFolderBrowser();
             resetViewerDisplay();
+            document.body.classList.remove('drive-image-active');
+            document.getElementById('chord-viewer-panel').classList.remove('hidden');
+            document.getElementById('drive-browser').classList.remove('hidden');
+            document.getElementById('drive-song-list').classList.add('hidden');
+            document.getElementById('local-song-search-panel').classList.add('hidden');
+            document.getElementById('drive-internet-fallback-btn').classList.add('hidden');
+            document.getElementById('main-chord-web').classList.add('hidden');
+            document.getElementById('chord-empty-msg').classList.add('hidden');
+            document.getElementById('internet-image-search-panel').classList.remove('hidden');
+            document.getElementById('internet-image-search-status').textContent = `กำลังค้น “${searchTerm}” ในคลังรูปฟรี…`;
+            document.getElementById('internet-image-result-count').textContent = '';
+            document.getElementById('internet-image-results').replaceChildren();
+            document.getElementById('google-all-fallback-button').classList.add('hidden');
+            internetImageSearchMode = true;
+            internetSearchQuery = searchTerm;
+            internetSearchReturnSongName = activeSongName;
+            if (activeSongName) updateNowPlayingLabel(activeSongName);
+            try {
+                let results = internetImageSearchCache.get(searchTerm.toLocaleLowerCase('th'));
+                if (!results) {
+                    const url = new URL('https://api.openverse.org/v1/images/');
+                    url.searchParams.set('q', searchTerm);
+                    url.searchParams.set('page_size', '12');
+                    const response = await fetch(url.href, { headers: { Accept: 'application/json' } });
+                    if (!response.ok) throw new Error(response.status === 429
+                        ? 'คลังรูปฟรีมีคำค้นจำนวนมาก กรุณารอสักครู่แล้วลองใหม่'
+                        : `ค้นรูปไม่สำเร็จ (${response.status})`);
+                    const payload = await response.json();
+                    results = Array.isArray(payload.results) ? payload.results : [];
+                    internetImageSearchCache.set(searchTerm.toLocaleLowerCase('th'), results);
+                    if (internetImageSearchCache.size > 10) internetImageSearchCache.delete(internetImageSearchCache.keys().next().value);
+                }
+                renderInternetImageResults(results);
+            } catch (error) {
+                document.getElementById('internet-image-search-status').textContent = `${error?.message || 'เชื่อมต่อคลังรูปฟรีไม่ได้'} · ลองค้นต่อใน Google ทั้งเว็บ`;
+                document.getElementById('google-all-fallback-button').classList.remove('hidden');
+            }
+        }
+
+        function openGoogleAllSearch() {
+            const searchTerm = internetSearchQuery || document.getElementById('internet-search-input').value.trim() || activeSongName;
+            if (!searchTerm) return;
+            resetViewerDisplay();
+            document.getElementById('internet-image-search-panel').classList.add('hidden');
+            document.getElementById('drive-browser').classList.add('hidden');
             const web = document.getElementById('main-chord-web');
-            web.src = `https://www.google.com/search?q=${encodeURIComponent(activeSongName)}+คอร์ด+เนื้อเพลง&igu=1`;
+            if (!driveImageHistoryEntry) {
+                const state = history.state && typeof history.state === 'object' ? history.state : {};
+                history.pushState({ ...state, rqmsDriveImageViewer: true }, '', location.href);
+                driveImageHistoryEntry = true;
+            }
+            document.body.classList.add('drive-image-active');
+            web.title = `Google: ${searchTerm}`;
+            web.src = `https://www.google.com/search?q=${encodeURIComponent(searchTerm + ' คอร์ด เนื้อเพลง')}&igu=1`;
             web.classList.remove('hidden');
+        }
+
+        function showInternetSongImage(result) {
+            const imageUrl = secureImageUrl(result.url);
+            if (!imageUrl) return;
+            closeLocalFolderBrowser();
+            resetViewerDisplay();
+            const requestId = imageLoadSequence;
+            const image = document.getElementById('main-chord-img');
+            image.alt = result.title || internetSearchQuery || 'ผลค้นหารูปเพลง';
+            if (!driveImageHistoryEntry) {
+                const state = history.state && typeof history.state === 'object' ? history.state : {};
+                history.pushState({ ...state, rqmsDriveImageViewer: true }, '', location.href);
+                driveImageHistoryEntry = true;
+            }
+            document.body.classList.add('drive-image-active');
+            document.body.classList.add('rqms-image-viewer-active');
+            document.getElementById('viewer-toolbar').classList.remove('hidden');
+            showDriveSongMessage('กำลังเปิดรูปจากคลังภาพเปิด…');
+            setInternetImageCredit(result);
+            image.onload = () => {
+                if (requestId !== imageLoadSequence) return;
+                const container = document.getElementById('img-container');
+                container.scrollTop = 0; container.scrollLeft = 0;
+                container.classList.remove('hidden');
+                document.getElementById('drive-image-status').classList.add('hidden');
+                document.getElementById('viewer-toolbar').classList.remove('hidden');
+                document.getElementById('scroll-controls').classList.remove('hidden');
+                document.getElementById('image-zoom-controls').classList.remove('hidden');
+                resetImageZoom();
+            };
+            image.onerror = () => {
+                if (requestId !== imageLoadSequence) return;
+                showDriveSongMessage('เว็บไซต์ต้นทางไม่อนุญาตให้เปิดรูปนี้โดยตรง ลองเลือกรูปอื่น', true);
+            };
+            image.src = imageUrl;
+        }
+
+        function closeInternetImageSearch() {
+            internetImageSearchMode = false;
+            internetSearchReturnSongName = '';
+            internetSearchQuery = '';
+            document.getElementById('internet-image-search-panel').classList.add('hidden');
+            document.getElementById('drive-browser').classList.add('hidden');
+            clearViewerState();
         }
 
         function adjustSpeed(delta) {
@@ -632,7 +1794,7 @@
         }
 
         function adjustImageZoom(delta) {
-            imageZoom = Math.max(1, Math.min(4, imageZoom + delta));
+            imageZoom = Math.max(0.5, Math.min(4, imageZoom + delta));
             const image = document.getElementById('main-chord-img');
             image.style.width = `${Math.round(imageZoom * 100)}%`;
             document.getElementById('image-zoom-level').textContent = `${Math.round(imageZoom * 100)}%`;
@@ -651,8 +1813,19 @@
             document.getElementById('image-zoom-level').textContent = '100%';
         }
 
+        document.getElementById('img-container').addEventListener('click', () => {
+            if (!window.matchMedia('(max-width: 640px)').matches) return;
+            if (!document.body.classList.contains('rqms-image-viewer-active')) return;
+            document.body.classList.toggle('mobile-viewer-controls-hidden');
+        });
+        window.addEventListener('resize', () => {
+            if (!window.matchMedia('(max-width: 640px)').matches) document.body.classList.remove('mobile-viewer-controls-hidden');
+        });
+
         function resetViewerDisplay() {
             imageLoadSequence += 1;
+            document.body.classList.remove('rqms-image-viewer-active', 'mobile-viewer-controls-hidden');
+            clearInternetImageCredit();
             const image = document.getElementById('main-chord-img');
             image.onload = null;
             image.onerror = null;
@@ -663,18 +1836,34 @@
             document.getElementById('img-container').classList.add('hidden');
             document.getElementById('main-chord-web').classList.add('hidden');
             document.getElementById('chord-empty-msg').classList.add('hidden');
+            document.getElementById('viewer-toolbar').classList.add('hidden');
             document.getElementById('image-zoom-controls').classList.add('hidden');
             document.getElementById('drive-image-status').classList.add('hidden');
             stopAutoScroll();
         }
 
         function clearViewerState() {
+            closeLocalFolderBrowser();
             resetViewerDisplay();
             document.body.classList.remove('drive-image-active');
-            document.getElementById('chord-empty-msg').classList.remove('hidden');
             document.getElementById('scroll-controls').classList.add('hidden');
-            document.getElementById('playing-song-label').innerText = "Now Playing: ---";
-            activeSongName = "";
+            if (internetImageSearchMode) {
+                activeSongName = internetSearchReturnSongName;
+                updateNowPlayingLabel(activeSongName);
+                document.getElementById('drive-browser').classList.remove('hidden');
+                document.getElementById('drive-song-list').classList.add('hidden');
+                document.getElementById('internet-image-search-panel').classList.remove('hidden');
+                document.getElementById('chord-empty-msg').classList.add('hidden');
+                return;
+            }
+            document.getElementById('chord-empty-msg').classList.remove('hidden');
+            updateNowPlayingLabel('');
+            activeSongName = '';
+            if (savedQueueScrollTop !== null) {
+                const restoreTop = savedQueueScrollTop;
+                savedQueueScrollTop = null;
+                requestAnimationFrame(() => { document.getElementById('main-content').scrollTop = restoreTop; });
+            }
         }
 
         function resetViewer() {
@@ -765,8 +1954,6 @@
 
         async function openEditModal() {
             settingsPinForSave = '';
-            pendingDriveFolderConfig = null;
-            document.getElementById('settings-pin-title').textContent = 'ยืนยัน PIN ก่อนแก้การตั้งค่า';
             document.getElementById('settings-pin-input').value = '';
             document.getElementById('settings-pin-message').innerText = '';
             document.getElementById('settingsPinModal').classList.remove('hidden');
@@ -776,33 +1963,6 @@
         async function unlockSettings() {
             const pin = document.getElementById('settings-pin-input').value;
             const message = document.getElementById('settings-pin-message');
-            if (pendingDriveFolderConfig) {
-                message.innerText = 'กำลังตรวจสอบ PIN และบันทึกโฟลเดอร์...';
-                try {
-                    const folder = pendingDriveFolderConfig;
-                    await adminCall('set_drive_folder', {
-                        settingsPin: pin,
-                        folderId: folder.folderId,
-                        resourceKey: folder.resourceKey
-                    });
-                    driveFolderId = folder.folderId;
-                    document.getElementById('drive-folder-input').value = `https://drive.google.com/drive/folders/${folder.folderId}`;
-                    try { localStorage.removeItem('local_drive_link_' + artistId); } catch (_) {}
-                    pendingDriveFolderConfig = null;
-                    document.getElementById('settingsPinModal').classList.add('hidden');
-                    document.getElementById('settings-pin-input').value = '';
-                    document.getElementById('settings-pin-message').textContent = '';
-                    showDriveSongMessage('บันทึกโฟลเดอร์ของวงแล้ว กำลังโหลดรายชื่อเพลง...');
-                    await loadDriveSongs();
-                } catch (e) {
-                    message.innerText = getEdgeErrorStatus(e) === 429
-                        ? 'มีการลอง PIN ผิดหลายครั้ง กรุณารอสักครู่'
-                        : (e.message === 'drive_folder_not_accessible_or_not_a_folder'
-                            ? 'เปิดโฟลเดอร์ไม่ได้ ตรวจสอบลิงก์และสิทธิ์ “ทุกคนที่มีลิงก์ดูได้” แล้วลองใหม่'
-                            : (e.message || 'บันทึกโฟลเดอร์ไม่สำเร็จ กรุณาลองใหม่'));
-                }
-                return;
-            }
             message.innerText = 'กำลังตรวจสอบ PIN...';
             try {
                 const result = await adminCall('get_settings', { settingsPin: pin });
@@ -824,12 +1984,9 @@
 
         function closeSettings() {
             settingsPinForSave = '';
-            pendingDriveFolderConfig = null;
-            document.getElementById('settings-pin-title').textContent = 'ยืนยัน PIN ก่อนแก้การตั้งค่า';
             document.getElementById('settingsPinModal').classList.add('hidden');
             document.getElementById('editProfileModal').classList.add('hidden');
             document.getElementById('settings-pin-input').value = '';
-            document.getElementById('settings-pin-message').textContent = '';
         }
 
         async function saveProfile() {
