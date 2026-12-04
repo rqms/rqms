@@ -744,7 +744,7 @@
             } else if (savedDriveLink) {
                 configuredDriveFolderUrl = '';
                 document.getElementById('drive-folder-input').value = savedDriveLink;
-                updateDriveFolderStatus('มีลิงก์โฟลเดอร์แล้ว · กดค้นหาและยืนยันด้วย PIN เพื่อตั้งใช้ร่วมกัน');
+                updateDriveFolderStatus('มีลิงก์โฟลเดอร์แล้ว · กดค้นหาเพื่อผูกใช้ร่วมกัน');
             } else {
                 configuredDriveFolderUrl = '';
             }
@@ -1052,7 +1052,7 @@
         }
 
         document.getElementById('drive-folder-input').addEventListener('input', () => {
-            updateDriveFolderStatus('ลิงก์โฟลเดอร์เปลี่ยนแล้ว · หากเป็นโฟลเดอร์ใหม่ ระบบจะขอ PIN เพื่อยืนยัน');
+            updateDriveFolderStatus('ลิงก์โฟลเดอร์เปลี่ยนแล้ว · กดค้นหาเพื่อผูกกับวง');
         });
 
         async function loadDriveSongs({ quiet = false } = {}) {
@@ -1063,10 +1063,8 @@
                 return false;
             }
             if (folderId !== configuredDriveFolderId || folderUrl !== configuredDriveFolderUrl) {
-                const settingsPin = prompt('ยืนยันการตั้งค่าโฟลเดอร์ Drive ด้วย PIN ตั้งค่าเดิม 6 หลัก');
-                if (!settingsPin) return false;
                 try {
-                    await adminCall('set_drive_folder', { folderId, resourceKey, settingsPin });
+                    await adminCall('set_drive_folder', { folderId, resourceKey });
                     configuredDriveFolderId = folderId;
                     configuredDriveFolderUrl = folderUrl;
                 } catch (error) {

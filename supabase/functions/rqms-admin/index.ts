@@ -157,8 +157,6 @@ Deno.serve(async (request: Request) => {
   if (!band) return reply(403, { error: "invalid_dashboard_link" });
 
   if (action === "set_drive_folder") {
-    const pinResult = await verifyPin(band, body.settingsPin, id);
-    if (!pinResult.ok) return reply(pinResult.status, { error: pinResult.message });
     const folderId = body.folderId;
     const resourceKey = body.resourceKey;
     if (!isDriveId(folderId) || !isOptionalResourceKey(resourceKey)) {
