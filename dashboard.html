@@ -228,7 +228,7 @@
                     <p id="internet-image-search-status" class="mb-2 text-[10px] text-slate-400" role="status" aria-live="polite"></p>
                     <div id="internet-image-results" class="grid max-h-[38vh] grid-cols-2 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-3" style="-webkit-overflow-scrolling:touch"></div>
                     <button id="google-all-fallback-button" type="button" onclick="openGoogleAllSearch()" class="hidden mt-3 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-left text-xs font-bold text-white active:bg-slate-700">ค้นต่อใน Google ทั้งเว็บ · เปิดผลค้นในหน้า RQMS</button>
-                    <button id="close-internet-image-search" type="button" onclick="closeInternetImageSearch()" class="mt-2 w-full rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 active:bg-slate-800">กลับไปที่คิวเพลง</button>
+                    <button id="close-internet-image-search" type="button" onclick="closeInternetImageSearch()" class="mt-2 w-full rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 active:bg-slate-800">กลับไปที่รายการเพลง</button>
                 </div>
                 <div id="local-song-search-panel" class="hidden mt-3 rounded-xl border border-sky-500/40 bg-sky-950/30 p-3">
                     <p class="text-xs font-bold text-sky-200">ค้นรูปในอุปกรณ์นี้</p>
@@ -436,6 +436,10 @@
             document.getElementById('drive-source-controls').classList.toggle('hidden', value === 'local');
             document.getElementById('local-source-controls').classList.toggle('hidden', value === 'drive');
             document.getElementById('drive-tools-divider').classList.toggle('hidden', value !== 'both');
+            const internetPanel = document.getElementById('internet-image-search-panel');
+            if (value !== 'local' && (internetImageSearchMode || !internetPanel.classList.contains('hidden'))) {
+                closeInternetImageSearch();
+            }
         }
 
         applySongSourceMode(songSourceMode);
@@ -1765,8 +1769,37 @@
             internetSearchReturnSongName = '';
             internetSearchQuery = '';
             document.getElementById('internet-image-search-panel').classList.add('hidden');
-            document.getElementById('drive-browser').classList.add('hidden');
             clearViewerState();
+            restoreSongSourceBrowser();
+        }
+
+        function restoreSongSourceBrowser() {
+            const browser = document.getElementById('drive-browser');
+            const driveList = document.getElementById('drive-song-list');
+            const driveSearch = document.getElementById('drive-song-search');
+            const localPanel = document.getElementById('local-song-search-panel');
+            const showDriveList = songSourceMode !== 'local';
+
+            document.getElementById('internet-image-search-panel').classList.add('hidden');
+            document.getElementById('drive-internet-fallback-btn').classList.add('hidden');
+            browser.classList.remove('hidden');
+            driveList.classList.toggle('hidden', !showDriveList);
+            localPanel.classList.toggle('hidden', showDriveList);
+
+            if (!showDriveList) return;
+
+            driveSearch.value = '';
+            const folderUrl = document.getElementById('drive-folder-input').value.trim();
+            if (driveSongFilesLoaded && loadedDriveFolderUrl === folderUrl) {
+                renderDriveSongs();
+                return;
+            }
+
+            driveList.replaceChildren();
+            document.getElementById('drive-song-count').textContent = '';
+            showDriveSongMessage(folderUrl
+                ? 'กด “ค้นหาเพลงใน Drive” เพื่อโหลดรายชื่อเพลงอีกครั้ง'
+                : 'ยังไม่ได้เลือกโฟลเดอร์ Google Drive');
         }
 
         function adjustSpeed(delta) {
