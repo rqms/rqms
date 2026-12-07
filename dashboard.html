@@ -24,7 +24,7 @@
         #rqms-app-shell { position: relative; width: 100%; height: 100vh; height: 100svh; height: 100dvh; min-width: 0; min-height: 0; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
-        #main-chord-img { max-width: none; }
+        #main-chord-img { display: block; width: 100%; max-width: none; height: auto; object-fit: contain; }
         #viewer-topbar { position: sticky; top: 0; z-index: 60; min-width: 0; padding-top: max(0.75rem, env(safe-area-inset-top)); padding-left: max(0.75rem, env(safe-area-inset-left)); padding-right: max(0.75rem, env(safe-area-inset-right)); }
         body.drive-image-active #main-content { display: none !important; }
         body.drive-image-active #chord-viewer-panel { height: 100vh !important; height: 100svh !important; height: 100dvh !important; width: 100% !important; min-width: 0; min-height: 0; flex: 1 1 auto !important; }
@@ -34,6 +34,8 @@
         body.drive-image-active #local-source-controls,
         body.drive-image-active #drive-tools-divider { display: none !important; }
         body.drive-image-active #song-request-notice { display: none !important; }
+        #viewer-request-notice { transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
+        #viewer-request-notice.is-active { border-color: #fbbf24; background: rgb(69 26 3 / 92%); box-shadow: 0 0 14px rgb(245 158 11 / 25%); }
         #chord-display-area { min-width: 0; min-height: 0; }
         #main-chord-web {
             display: block;
@@ -74,6 +76,7 @@
             body.rqms-image-viewer-active #viewer-topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 80; background: linear-gradient(180deg, rgb(2 6 23 / 96%), rgb(2 6 23 / 82%)); backdrop-filter: blur(8px); }
             body.rqms-image-viewer-active #chord-display-area { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
             body.rqms-image-viewer-active #img-container { box-sizing: border-box; padding-top: calc(7rem + env(safe-area-inset-top)); padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+            body.rqms-image-viewer-active.has-viewer-request-notice #img-container { padding-top: calc(10.5rem + env(safe-area-inset-top)); }
             body.rqms-image-viewer-active #viewer-toolbar { position: absolute; left: 50%; bottom: max(0.5rem, env(safe-area-inset-bottom)); z-index: 70; width: max-content; max-width: calc(100% - 1rem); margin: 0; transform: translateX(-50%); justify-content: center; border: 1px solid rgb(148 163 184 / 45%); border-radius: 1rem; background: rgb(2 6 23 / 86%); backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgb(0 0 0 / 35%); }
             body.rqms-image-viewer-active #image-zoom-controls { background: rgb(2 6 23 / 75%); }
             body.rqms-image-viewer-active #scroll-controls { flex-wrap: wrap; justify-content: center; }
@@ -89,6 +92,7 @@
             body.drive-image-active #viewer-toolbar { padding-top: 0.2rem; padding-bottom: 0.2rem; }
             body.drive-image-active #image-zoom-controls button,
             body.drive-image-active #scroll-controls button { min-height: 34px; padding-top: 0.2rem; padding-bottom: 0.2rem; }
+            body.rqms-image-viewer-active.has-viewer-request-notice #img-container { padding-top: calc(8.5rem + env(safe-area-inset-top)); }
         }
     </style>
 </head>
@@ -199,6 +203,14 @@
                     <div id="drive-tools-divider" class="h-6 w-[1px] bg-slate-700 mx-1"></div>
 
                     <button id="close-viewer-btn" onclick="resetViewer()" class="bg-slate-700 text-slate-400 px-3 py-2 rounded-xl text-[10px] font-bold" title="กลับไปยังคิวเพลงตำแหน่งเดิม" aria-label="กลับไปยังคิวเพลงตำแหน่งเดิม">✕</button>
+                </div>
+                <div id="viewer-request-notice" class="hidden w-full min-w-0 items-center gap-2 rounded-xl border border-amber-500/50 bg-amber-950/90 px-3 py-2 text-left shadow-lg" role="status" aria-live="assertive" aria-atomic="true">
+                    <span class="shrink-0 text-lg" aria-hidden="true">🔔</span>
+                    <div class="min-w-0 flex-1">
+                        <p id="viewer-request-notice-title" class="truncate text-xs font-black text-amber-100">มีคำขอเพลงใหม่</p>
+                        <p id="viewer-request-notice-song" class="truncate text-[11px] text-amber-200"></p>
+                    </div>
+                    <button type="button" onclick="dismissViewerRequestNotice()" class="min-h-10 shrink-0 rounded-lg bg-amber-400 px-3 py-2 text-xs font-black text-slate-950" aria-label="ซ่อนการแจ้งเตือนนี้">ซ่อน</button>
                 </div>
             </div>
 
@@ -767,21 +779,46 @@
             const title = document.getElementById('song-request-notice-title');
             const song = document.getElementById('song-request-notice-song');
             const action = document.getElementById('song-request-notice-action');
+            const viewerNotice = document.getElementById('viewer-request-notice');
+            const viewerTitle = document.getElementById('viewer-request-notice-title');
+            const viewerSong = document.getElementById('viewer-request-notice-song');
             const count = pendingSongRequests.size;
             notice.classList.toggle('is-active', count > 0);
             if (!count) {
                 title.textContent = 'ยังไม่มีคำขอใหม่';
                 song.textContent = 'คำขอเพลงจากลูกค้าจะแสดงตรงนี้';
                 action.classList.add('hidden');
+                viewerNotice.classList.add('hidden');
+                viewerNotice.classList.remove('flex', 'is-active');
+                document.body.classList.remove('has-viewer-request-notice');
                 return;
             }
             const pending = Array.from(pendingSongRequests.values());
             const latest = pending[pending.length - 1];
             title.textContent = `มีคำขอเพลงรอตอบ ${count} รายการ`;
-            song.textContent = latest.customerName
-                ? `ล่าสุด: ${latest.customerName} ขอเพลง ${latest.songName}`
-                : `ล่าสุด: ${latest.songName} · ไม่ระบุชื่อผู้ขอ`;
+            const latestDescription = latest.customerName
+                ? `${latest.customerName} ขอเพลง ${latest.songName}`
+                : `${latest.songName} · ไม่ระบุชื่อผู้ขอ`;
+            song.textContent = `ล่าสุด: ${latestDescription}`;
+            viewerTitle.textContent = `มีคำขอเพลงใหม่${count > 1 ? ` · รอตอบ ${count} รายการ` : ''}`;
+            viewerSong.textContent = `ล่าสุด: ${latestDescription}`;
             action.classList.remove('hidden');
+            viewerNotice.classList.add('is-active');
+            if (!document.body.classList.contains('drive-image-active')) {
+                viewerNotice.classList.add('hidden');
+                viewerNotice.classList.remove('flex');
+            } else {
+                viewerNotice.classList.remove('hidden');
+                viewerNotice.classList.add('flex');
+                document.body.classList.add('has-viewer-request-notice');
+            }
+        }
+
+        function dismissViewerRequestNotice() {
+            const notice = document.getElementById('viewer-request-notice');
+            notice.classList.add('hidden');
+            notice.classList.remove('flex');
+            document.body.classList.remove('has-viewer-request-notice');
         }
 
         function showRequestQueue() {
@@ -871,6 +908,12 @@
                     customerName: String(req.customer_name || '').trim()
                 });
                 renderSongRequestNotice();
+                const viewerNotice = document.getElementById('viewer-request-notice');
+                if (document.body.classList.contains('drive-image-active')) {
+                    viewerNotice.classList.remove('hidden');
+                    viewerNotice.classList.add('flex');
+                    document.body.classList.add('has-viewer-request-notice');
+                }
             }
         }
 
@@ -1140,6 +1183,7 @@
             }
             document.body.classList.add('drive-image-active');
             document.body.classList.add('rqms-image-viewer-active');
+            renderSongRequestNotice();
             showDriveSongMessage('กำลังเปิดภาพต้นฉบับ...', false);
 
             try {
@@ -1317,6 +1361,7 @@
             activeDriveImageUrl = URL.createObjectURL(file);
             document.body.classList.add('drive-image-active');
             document.body.classList.add('rqms-image-viewer-active');
+            renderSongRequestNotice();
             image.src = activeDriveImageUrl;
         }
 
@@ -1832,7 +1877,7 @@
         }
 
         function resetImageZoom() {
-            imageZoom = window.matchMedia('(max-width: 640px)').matches ? 1.5 : 1;
+            imageZoom = 1;
             const image = document.getElementById('main-chord-img');
             image.style.width = `${Math.round(imageZoom * 100)}%`;
             document.getElementById('image-zoom-level').textContent = `${Math.round(imageZoom * 100)}%`;
