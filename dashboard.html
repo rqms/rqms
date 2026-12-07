@@ -216,8 +216,11 @@
 
             <section id="drive-browser" class="hidden shrink-0 border-b border-slate-800 bg-slate-950/90 p-3">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-2">
-                    <input id="drive-song-search" type="search" placeholder="พิมพ์ชื่อเพลงเพื่อค้นหา..." autocomplete="off"
-                           class="w-full sm:flex-1 min-w-0 bg-slate-900 border border-slate-700 px-3 py-2 rounded-lg text-xs text-white outline-none focus:border-emerald-500">
+                    <div class="flex w-full sm:flex-1 min-w-0 items-center gap-2">
+                        <input id="drive-song-search" type="search" placeholder="พิมพ์ชื่อเพลงเพื่อค้นหา..." autocomplete="off" aria-label="ค้นหารายชื่อเพลงใน Google Drive"
+                               class="min-h-12 w-full sm:flex-1 min-w-0 bg-slate-900 border border-slate-700 px-3 py-2 rounded-lg text-base text-white outline-none focus:border-emerald-500">
+                        <button id="clear-drive-song-search" type="button" onclick="clearDriveSongSearch()" class="hidden min-h-12 shrink-0 rounded-lg border border-slate-600 bg-slate-800 px-4 text-sm font-bold text-slate-100 active:bg-slate-700" aria-label="ล้างข้อความค้นหาเพลง">ล้าง</button>
+                    </div>
                     <label for="drive-song-sort" class="flex items-center gap-2 text-[10px] text-slate-400 whitespace-nowrap">
                         <span>เรียงชื่อ</span>
                         <select id="drive-song-sort" aria-label="เลือกรูปแบบการเรียงชื่อเพลง"
@@ -1063,7 +1066,9 @@
         function renderDriveSongs() {
             document.getElementById('drive-internet-fallback-btn').classList.add('hidden');
             document.getElementById('local-song-search-panel').classList.add('hidden');
-            const query = document.getElementById('drive-song-search').value.trim().toLocaleLowerCase('th');
+            const searchInput = document.getElementById('drive-song-search');
+            document.getElementById('clear-drive-song-search').classList.toggle('hidden', !searchInput.value);
+            const query = searchInput.value.trim().toLocaleLowerCase('th');
             const list = document.getElementById('drive-song-list');
             const sortMode = document.getElementById('drive-song-sort')?.value || driveSongSortMode;
             const locale = sortMode.startsWith('en-') ? 'en' : 'th';
@@ -1084,11 +1089,18 @@
             for (const file of matches) {
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none';
+                button.className = 'min-h-12 w-full px-4 py-3 text-left text-sm font-semibold text-slate-100 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none';
                 button.textContent = driveSongTitle(file.name);
                 button.addEventListener('click', () => showDriveSong(file));
                 list.append(button);
             }
+        }
+
+        function clearDriveSongSearch() {
+            const input = document.getElementById('drive-song-search');
+            input.value = '';
+            renderDriveSongs();
+            input.focus({ preventScroll: true });
         }
 
         function updateDriveFolderStatus(message) {
@@ -1508,7 +1520,10 @@
 
         document.getElementById('local-folder-picker').addEventListener('change', event => importLocalImages(event, 'folder'));
         document.getElementById('local-image-picker').addEventListener('change', event => importLocalImages(event, 'images'));
-        document.getElementById('drive-song-search').addEventListener('input', renderDriveSongs);
+        document.getElementById('drive-song-search').addEventListener('input', () => {
+            document.getElementById('clear-drive-song-search').classList.toggle('hidden', !document.getElementById('drive-song-search').value);
+            renderDriveSongs();
+        });
         restoreLocalSongFolder();
         const driveSongSortSelect = document.getElementById('drive-song-sort');
         driveSongSortSelect.value = driveSongSortMode;
