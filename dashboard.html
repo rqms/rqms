@@ -134,9 +134,13 @@
                     <input type="text" id="venue-input" placeholder="พิมพ์ชื่อร้าน..." class="bg-slate-900 border border-slate-700 p-3 rounded-xl flex-1 text-white font-bold text-sm outline-none focus:border-emerald-500">
                     <button id="venue-location-btn" type="button" onclick="getLocation()" title="หาร้านอาหารและร้านกินดื่มใกล้ฉัน" aria-label="หาร้านอาหารและร้านกินดื่มใกล้ฉันด้วย GPS" class="bg-slate-800 px-3 rounded-xl border border-slate-600 big-btn whitespace-nowrap">📍 หาใกล้ฉัน</button>
                 </div>
+                <p id="venue-round-note" class="px-1 text-[11px] text-amber-300" aria-live="polite">ร้านที่แสดงอาจเป็นร้านจากรอบก่อน โปรดยืนยันทุกครั้งก่อนเริ่มรอบใหม่</p>
                 <p id="venue-osm-attribution" class="px-1 text-[11px] text-slate-400">แหล่งข้อมูล: <a href="https://www.openstreetmap.org/copyright" target="_self" rel="noopener noreferrer" class="underline">OpenStreetMap</a></p>
                 <div id="venue-list" class="flex flex-col gap-1 min-h-[5px] max-h-56 overflow-y-auto overscroll-contain" aria-live="polite"></div>
-                <button id="system-btn" onclick="toggleSystem()" class="bg-emerald-600 text-white py-3 rounded-xl font-black uppercase shadow-lg big-btn text-lg">เปิดระบบ</button>
+                <button id="system-btn" onclick="toggleSystem()" class="bg-emerald-600 text-white py-3 rounded-xl font-black shadow-lg big-btn text-lg">เริ่มรอบ</button>
+                <button id="legacy-round-close-btn" type="button" onclick="closeUnconfirmedRound()" class="hidden bg-slate-700 text-white py-3 rounded-xl font-bold shadow-lg big-btn text-sm">รอบก่อนจบแล้ว · ปิดสถานะเก่า</button>
+                <button id="request-pause-btn" type="button" onclick="toggleRequestPause()" aria-pressed="false" class="bg-amber-700 text-white py-3 rounded-xl font-black shadow-lg big-btn text-base">พักชั่วคราว</button>
+                <p id="request-pause-help" class="px-1 text-[11px] text-slate-400">ช่วงพัก ลูกค้ายังส่งคำขอเข้าคิวได้ และจะเห็นว่าการตอบอาจช้า</p>
             </div>
 
             <div class="mb-8">
@@ -355,6 +359,8 @@
             if (query.has('key')) history.replaceState(null, '', window.location.pathname + '?id=' + encodeURIComponent(artistId));
         }
         let isSystemOpen = false;
+        let isRequestPaused = false;
+        let currentRoundConfirmed = false;
         let currentSelectedSongs = [];
         let activeSongName = '';
         const pendingSongRequests = new Map();
@@ -747,6 +753,8 @@
         function applyDashboard(result) {
             const musician = result.musician;
             isSystemOpen = Boolean(musician.is_active);
+            isRequestPaused = Boolean(musician.request_paused);
+            currentRoundConfirmed = Boolean(musician.current_round_confirmed);
             document.getElementById('venue-input').value = musician.current_venue || '';
             document.getElementById('display-artist-name').innerText = musician.display_name || '';
             updateProfileImage(musician.social_contact, musician.display_name);
@@ -838,43 +846,98 @@
         async function toggleSystem() {
             const venueInput = document.getElementById('venue-input');
             const venue = venueInput.value.trim();
-            const next = !isSystemOpen;
+            const isUnconfirmedActiveRound = isSystemOpen && !currentRoundConfirmed;
+            const next = !isSystemOpen || isUnconfirmedActiveRound;
             if (next && !venue) {
                 const venueList = document.getElementById('venue-list');
                 venueList.replaceChildren();
                 const message = document.createElement('p');
                 message.className = 'w-full text-[10px] text-amber-400';
-                message.textContent = 'กรุณาพิมพ์ชื่อร้าน หรือเลือกชื่อจาก GPS ก่อนเปิดระบบครับ';
+                message.textContent = 'กรุณาพิมพ์ชื่อร้าน หรือเลือกชื่อจาก GPS ก่อนเริ่มรอบครับ';
                 venueList.appendChild(message);
                 venueInput.focus();
+                return;
+            }
+            const confirmation = next
+                ? (isUnconfirmedActiveRound
+                    ? `ระบบพบสถานะรอบเก่าที่ยังไม่ยืนยัน\nยืนยันว่ารอบนี้กำลังเล่นที่ “${venue}” ใช่ไหม?`
+                    : `ยืนยันเริ่มรอบใหม่ที่ “${venue}” ใช่ไหม?\nร้านเดิมเป็นเพียงร้านล่าสุด ต้องยืนยันร้านทุกครั้งก่อนเริ่มรอบ`)
+                : 'จบรอบนี้ใช่ไหม?\nลูกค้ายังส่งคำขอเข้าคิวได้ และคำขอเดิมจะไม่ถูกลบ';
+            if (!confirm(confirmation)) {
+                if (next) { venueInput.focus(); venueInput.select(); }
                 return;
             }
             try {
                 const result = await adminCall('set_state', { isActive: next, venue });
                 isSystemOpen = result.isActive;
+                currentRoundConfirmed = Boolean(result.roundConfirmed);
+                isRequestPaused = Boolean(result.requestPaused);
                 updateUI();
-                if (!next) {
-                    document.getElementById('queue-container').innerHTML = '';
-                    pendingSongRequests.clear();
-                    renderSongRequestNotice();
-                }
-            } catch (_) { alert('เปลี่ยนสถานะระบบไม่สำเร็จ กรุณาลองใหม่'); }
+            } catch (_) { alert('เปลี่ยนสถานะรอบไม่สำเร็จ กรุณาลองใหม่'); }
+        }
+
+        async function closeUnconfirmedRound() {
+            if (!isSystemOpen || currentRoundConfirmed) return;
+            if (!confirm('ปิดสถานะรอบเก่าที่ค้างไว้ใช่ไหม?\nร้านล่าสุดจะยังเก็บไว้เป็นข้อมูลอ้างอิง และลูกค้ายังส่งคำขอเข้าคิวได้')) return;
+            try {
+                await adminCall('set_state', { isActive: false, venue: document.getElementById('venue-input').value.trim() });
+                isSystemOpen = false;
+                currentRoundConfirmed = false;
+                isRequestPaused = false;
+                updateUI();
+            } catch (_) { alert('ปิดสถานะรอบเก่าไม่สำเร็จ กรุณาลองใหม่'); }
+        }
+
+        async function toggleRequestPause() {
+            const next = !isRequestPaused;
+            try {
+                const result = await adminCall('set_request_paused', { paused: next });
+                isRequestPaused = Boolean(result.paused);
+                updateUI();
+            } catch (_) { alert('เปลี่ยนสถานะพักไม่สำเร็จ กรุณาลองใหม่'); }
         }
 
         function updateUI() {
             var b = document.getElementById('system-btn');
             var d = document.getElementById('status-dot');
             var s = document.getElementById('status-text');
-            if (isSystemOpen) {
-                b.innerText = "ปิดระบบ"; b.className = "bg-red-600 text-white py-3 rounded-xl font-black w-full shadow-lg big-btn text-lg uppercase";
+            const venue = document.getElementById('venue-input').value.trim();
+            const venueNote = document.getElementById('venue-round-note');
+            const pauseButton = document.getElementById('request-pause-btn');
+            const legacyCloseButton = document.getElementById('legacy-round-close-btn');
+            if (isSystemOpen && !currentRoundConfirmed) {
+                b.innerText = "ยืนยันร้านรอบนี้"; b.className = "bg-amber-600 text-white py-3 rounded-xl font-black w-full shadow-lg big-btn text-lg";
+                d.className = "w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]";
+                s.innerText = "รอยืนยันรอบ";
+                venueNote.textContent = venue ? `ร้านล่าสุด: ${venue} · ยังไม่ยืนยันว่าเป็นร้านของรอบนี้` : 'สถานะรอบเก่ายังไม่ยืนยัน โปรดยืนยันร้านก่อนเริ่มรอบ';
+                venueNote.className = 'px-1 text-[11px] text-amber-300';
+                legacyCloseButton.classList.remove('hidden');
+            } else if (isSystemOpen) {
+                b.innerText = "จบรอบ"; b.className = "bg-red-600 text-white py-3 rounded-xl font-black w-full shadow-lg big-btn text-lg";
                 d.className = "w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_10px_#10b981]";
-                s.innerText = "Online";
+                s.innerText = "กำลังเล่น";
+                venueNote.textContent = venue ? `รอบนี้ยืนยันร้านแล้ว: ${venue}` : 'รอบนี้กำลังเล่น';
+                venueNote.className = 'px-1 text-[11px] text-emerald-300';
+                legacyCloseButton.classList.add('hidden');
             } else {
-                b.innerText = "เปิดระบบ"; b.className = "bg-emerald-600 text-white py-3 rounded-xl font-black w-full shadow-lg big-btn text-lg uppercase";
+                b.innerText = "เริ่มรอบ"; b.className = "bg-emerald-600 text-white py-3 rounded-xl font-black w-full shadow-lg big-btn text-lg";
                 d.className = "w-3 h-3 rounded-full bg-red-500 shadow-[0_0_10px_red]";
-                s.innerText = "Offline";
+                s.innerText = "ยังไม่เริ่มรอบ";
+                venueNote.textContent = venue ? `ร้านล่าสุด: ${venue} · ยังไม่ยืนยันสำหรับรอบใหม่` : 'ร้านที่แสดงอาจเป็นร้านจากรอบก่อน โปรดยืนยันทุกครั้งก่อนเริ่มรอบใหม่';
+                venueNote.className = 'px-1 text-[11px] text-amber-300';
+                legacyCloseButton.classList.add('hidden');
             }
+            pauseButton.textContent = isRequestPaused ? 'กลับมาพร้อมตอบ' : 'พักชั่วคราว';
+            pauseButton.setAttribute('aria-pressed', String(isRequestPaused));
+            pauseButton.className = isRequestPaused
+                ? 'bg-sky-700 text-white py-3 rounded-xl font-black shadow-lg big-btn text-base'
+                : 'bg-amber-700 text-white py-3 rounded-xl font-black shadow-lg big-btn text-base';
+            document.getElementById('request-pause-help').textContent = isRequestPaused
+                ? 'กำลังพักอยู่ แต่ลูกค้ายังส่งคำขอเข้าคิวได้ และได้รับแจ้งว่าการตอบอาจช้า'
+                : 'ช่วงพัก ลูกค้ายังส่งคำขอเข้าคิวได้ และจะเห็นว่าการตอบอาจช้า';
         }
+
+        document.getElementById('venue-input').addEventListener('input', updateUI);
 
         function draw(req, notify = false) {
             if (document.getElementById('card-' + req.id)) return;

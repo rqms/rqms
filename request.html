@@ -19,12 +19,12 @@
     <div class="max-w-md w-full space-y-4">
         <div class="w-full bg-emerald-950/20 border border-emerald-500/20 rounded-2xl overflow-hidden py-3 px-4 shadow-lg">
             <div class="flex items-center gap-3">
-                <span class="flex-shrink-0 flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-black px-2 py-1 rounded-full border border-emerald-500/30 uppercase tracking-tighter">
+                <span id="request-mode-label" class="flex-shrink-0 flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-black px-2 py-1 rounded-full border border-emerald-500/30 uppercase tracking-tighter">
                     <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping"></span>
-                    Live Mode
+                    รับคำขอได้
                 </span>
                 <marquee class="text-xs font-bold text-slate-300 tracking-wide">
-                    🎸 ขอเพลงได้ตลอดคืนครับ... | 🙏 สนับสนุนนักดนตรี (Tip) ได้ที่ปุ่มด้านล่าง | 🚀 ระบบส่งเพลงรวดเร็วทันใจ
+                    ส่งคำขอเพลงได้ตลอด | คำขอจะเข้าคิวให้นักดนตรีพิจารณา | การส่งคำขอไม่รับประกันว่าจะได้เล่น
                 </marquee>
             </div>
         </div>
@@ -39,7 +39,8 @@
             <div class="text-center space-y-3">
                 <img id="artist-img" src="" class="w-20 h-20 rounded-full mx-auto border-2 border-emerald-500 p-1 object-cover bg-slate-800">
                 <h2 id="artist-display-name" class="text-2xl font-black text-white leading-none">---</h2>
-                <p id="venue-display-name" class="text-emerald-400 font-bold text-[10px] uppercase tracking-widest mt-2">LIVE NOW</p>
+                <p id="venue-display-name" class="text-emerald-400 font-bold text-[10px] tracking-wide mt-2">ยังไม่ยืนยันร้านของรอบนี้</p>
+                <p id="customer-session-message" class="text-xs leading-relaxed text-slate-300" aria-live="polite">ส่งคำขอได้ คำขอจะเข้าคิวให้นักดนตรีพิจารณา</p>
             </div>
 
             <div id="recommended-section" class="hidden space-y-3">
@@ -97,16 +98,38 @@
         });
         const artistId = new URLSearchParams(window.location.search).get('id');
         let currentPromptPay = "";
+        let currentSessionActive = false;
+        let currentRequestPaused = false;
 
         // --- 2. CORE FUNCTIONS ---
         async function checkStatus() {
             if(!artistId) return;
-            const { data, error } = await sbClient.from('musicians').select('id,display_name,current_venue,is_active,social_contact,recommended_songs,promptpay').eq('id', artistId).maybeSingle();
-            if (data && data.is_active) {
+            const { data, error } = await sbClient.from('musicians').select('id,display_name,current_venue,is_active,current_round_confirmed,request_paused,social_contact,recommended_songs,promptpay').eq('id', artistId).maybeSingle();
+            if (data) {
+                currentSessionActive = Boolean(data.is_active && data.current_round_confirmed);
+                currentRequestPaused = Boolean(data.request_paused);
                 document.getElementById('loading-screen').classList.add('hidden');
                 document.getElementById('request-form').classList.remove('hidden');
                 document.getElementById('artist-display-name').innerText = data.display_name || "---";
-                document.getElementById('venue-display-name').innerText = data.current_venue || "LIVE NOW";
+                const venue = (data.current_venue || '').trim();
+                document.getElementById('venue-display-name').innerText = currentSessionActive
+                    ? (venue ? `กำลังเล่นที่ ${venue}` : 'กำลังเล่นรอบนี้')
+                    : (venue ? `ร้านล่าสุด: ${venue} · ยังไม่ยืนยันรอบนี้` : 'ยังไม่ยืนยันร้านของรอบนี้');
+                const modeLabel = document.getElementById('request-mode-label');
+                const sessionMessage = document.getElementById('customer-session-message');
+                if (currentRequestPaused) {
+                    modeLabel.innerHTML = '<span class="w-1.5 h-1.5 bg-amber-400 rounded-full"></span>พักชั่วคราว';
+                    modeLabel.className = 'flex-shrink-0 flex items-center gap-1.5 bg-amber-500/10 text-amber-300 text-[10px] font-black px-2 py-1 rounded-full border border-amber-500/30';
+                    sessionMessage.textContent = 'วงกำลังพักอยู่ แต่ส่งคำขอเข้าคิวได้ นักดนตรีอาจตอบช้าหรือพิจารณาเมื่อพร้อม';
+                } else if (currentSessionActive) {
+                    modeLabel.innerHTML = '<span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping"></span>กำลังเล่น';
+                    modeLabel.className = 'flex-shrink-0 flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-black px-2 py-1 rounded-full border border-emerald-500/30';
+                    sessionMessage.textContent = 'ส่งคำขอเข้าคิวได้ นักดนตรีจะพิจารณาตามความเหมาะสม การส่งคำขอไม่รับประกันว่าจะได้เล่น';
+                } else {
+                    modeLabel.innerHTML = '<span class="w-1.5 h-1.5 bg-sky-400 rounded-full"></span>รับคำขอได้';
+                    modeLabel.className = 'flex-shrink-0 flex items-center gap-1.5 bg-sky-500/10 text-sky-300 text-[10px] font-black px-2 py-1 rounded-full border border-sky-500/30';
+                    sessionMessage.textContent = 'วงยังไม่เริ่มรอบ แต่ส่งคำขอเข้าคิวได้ นักดนตรีจะตรวจเมื่อพร้อม การส่งคำขอไม่รับประกันว่าจะได้เล่น';
+                }
                 
                 const imgTag = document.getElementById('artist-img');
                 const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(data.display_name || 'A')}&background=059669&color=fff&size=128`;
@@ -135,10 +158,10 @@
                 document.getElementById('loading-screen').classList.remove('hidden');
                 document.getElementById('request-form').classList.add('hidden');
                 document.getElementById('spinner').classList.add('hidden');
-                document.getElementById('status-title').innerText = error ? 'เชื่อมต่อไม่สำเร็จ' : (data ? 'วงนี้ยังไม่เปิดรับคำขอเพลง' : 'ไม่พบข้อมูลวง');
+                document.getElementById('status-title').innerText = error ? 'เชื่อมต่อไม่สำเร็จ' : 'ไม่พบข้อมูลวง';
                 document.getElementById('status-desc').innerText = error
                     ? 'กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง'
-                    : (data ? 'วงนี้ยังไม่พร้อมรับคำขอเพลงในขณะนี้ กรุณาลองใหม่ภายหลัง' : 'กรุณาตรวจสอบลิงก์หรือสแกน QR Code ใหม่');
+                    : 'กรุณาตรวจสอบลิงก์หรือสแกน QR Code ใหม่';
             }
         }
 
@@ -254,7 +277,11 @@
             try {
                 const { error } = await sbClient.from('requests').insert([{ musician_id: artistId, song_name: song, customer_name: user }]);
                 if (error) throw error;
-                alert("ส่งเพลงสำเร็จ!");
+                alert(currentRequestPaused
+                    ? "ส่งคำขอเข้าคิวแล้ว วงกำลังพักและอาจตอบช้ากว่าปกติ ทั้งนี้ไม่รับประกันว่าจะได้เล่น"
+                    : (currentSessionActive
+                        ? "ส่งคำขอเข้าคิวแล้ว นักดนตรีจะพิจารณาตามความเหมาะสม ไม่รับประกันว่าจะได้เล่น"
+                        : "ส่งคำขอเข้าคิวแล้ว วงจะตรวจเมื่อพร้อม การส่งคำขอไม่รับประกันว่าจะได้เล่น"));
                 document.getElementById('song').value = "";
             } catch (_) {
                 alert("ส่งเพลงไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่");

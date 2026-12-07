@@ -191,7 +191,19 @@ Deno.serve(async (request: Request) => {
       drive_folder_id: folderId,
       drive_folder_resource_key: normalizedResourceKey || null,
     }).eq("id", id).select("id").maybeSingle();
-    if (error) return reply(500, { error: "drive_folder_save_failed" });
+    if (error) {
+      const sensitiveValues = [driveApiKey, id, folderId, normalizedResourceKey, body.qrKey]
+        .filter((value): value is string => typeof value === "string" && value.length > 0);
+      const safeMessage = sensitiveValues.reduce(
+        (message, value) => message.split(value).join("[REDACTED]"),
+        typeof error.message === "string" ? error.message : "Unknown database error",
+      ).slice(0, 240);
+      const safeCode = typeof error.code === "string" && /^[A-Z0-9_]{2,24}$/.test(error.code)
+        ? error.code
+        : "unknown";
+      console.error("drive_folder_save_failed", { code: safeCode, message: safeMessage });
+      return reply(500, { error: "drive_folder_save_failed" });
+    }
     if (!data) return reply(404, { error: "artist_not_found" });
     return reply(200, { ok: true, driveFolderId: folderId });
   }
@@ -350,7 +362,7 @@ Deno.serve(async (request: Request) => {
 
   if (action === "dashboard") {
     const [{ data: musician, error: musicianError }, { data: requests, error: requestError }, { data: history, error: historyError }] = await Promise.all([
-      admin.from("musicians").select("id,display_name,current_venue,is_active,social_contact,drive_folder_id").eq("id", id).single(),
+      admin.from("musicians").select("id,display_name,current_venue,is_active,current_round_confirmed,request_paused,social_contact,drive_folder_id").eq("id", id).single(),
       admin.from("requests").select("id,song_name,customer_name,status,created_at").eq("musician_id", id).in("status", ["waiting", "pending"]).order("created_at", { ascending: true }),
       admin.from("requests").select("id,song_name,customer_name,status,created_at").eq("musician_id", id).in("status", ["played", "declined"]).order("created_at", { ascending: false }).limit(100),
     ]);
@@ -361,8 +373,21 @@ Deno.serve(async (request: Request) => {
   if (action === "set_state") {
     if (typeof body.isActive !== "boolean") return reply(400, { error: "invalid_state" });
     const venue = typeof body.venue === "string" ? body.venue.trim().slice(0, 120) : "";
-    const { error } = await admin.from("musicians").update({ is_active: body.isActive, current_venue: venue || "ร้านประจำ" }).eq("id", id);
-    return error ? reply(500, { error: "state_update_failed" }) : reply(200, { ok: true, isActive: body.isActive, venue: venue || "ร้านประจำ" });
+    if (body.isActive && !venue) return reply(400, { error: "venue_confirmation_required" });
+    const updates: Record<string, unknown> = {
+      is_active: body.isActive,
+      current_round_confirmed: body.isActive,
+      request_paused: false,
+    };
+    if (body.isActive) updates.current_venue = venue;
+    const { error } = await admin.from("musicians").update(updates).eq("id", id);
+    return error ? reply(500, { error: "state_update_failed" }) : reply(200, { ok: true, isActive: body.isActive, roundConfirmed: body.isActive, venue: body.isActive ? venue : null, requestPaused: false });
+  }
+
+  if (action === "set_request_paused") {
+    if (typeof body.paused !== "boolean") return reply(400, { error: "invalid_pause_state" });
+    const { error } = await admin.from("musicians").update({ request_paused: body.paused }).eq("id", id);
+    return error ? reply(500, { error: "pause_state_update_failed" }) : reply(200, { ok: true, paused: body.paused });
   }
 
   if (action === "set_request_status") {
