@@ -31,6 +31,11 @@
 
         <div id="result-area" class="hidden text-center space-y-8">
             <div class="space-y-2">
+                <p class="text-emerald-400 font-black text-lg">สมัครสำเร็จแล้ว</p>
+                <p class="text-xs text-slate-300">เข้า Dashboard บนเครื่องนี้ได้ทันที โดยแตะรูป QR วงหรือปุ่มด้านล่าง ไม่ต้องสแกน</p>
+            </div>
+
+            <div class="space-y-2">
                 <p class="text-emerald-400 font-black text-sm uppercase">1. QR สำหรับลูกค้า</p>
                 <div class="bg-white p-3 rounded-2xl inline-block shadow-xl border-4 border-emerald-500">
                     <img id="qr-public" class="w-48 h-48" src="" alt="QR สำหรับลูกค้าส่งคำขอเพลง">
@@ -40,12 +45,15 @@
 
             <hr class="border-slate-700">
 
-            <div class="space-y-2">
+            <div class="space-y-3">
                 <p class="text-orange-400 font-black text-sm uppercase">2. QR สำหรับวง</p>
                 <div class="bg-white p-3 rounded-2xl inline-block shadow-xl border-4 border-orange-500">
-                    <img id="qr-admin" class="w-48 h-48" src="" alt="QR ส่วนตัวสำหรับเปิด Dashboard ของวง">
+                    <a id="admin-dashboard-link" href="#" aria-label="แตะเพื่อเปิด Dashboard ของวงบนเครื่องนี้">
+                        <img id="qr-admin" class="w-48 h-48" src="" alt="แตะเพื่อเปิด Dashboard หรือสแกนจากอุปกรณ์อื่น">
+                    </a>
                 </div>
-                <p class="text-[10px] text-orange-200 font-bold">สแกนเพื่อเข้าจัดการคิวได้ทันที ผู้ที่มี QR นี้จะเข้าถึงคิวได้ โปรดเก็บให้เป็นส่วนตัว การแก้การตั้งค่าต้องใส่ PIN</p>
+                <a id="open-dashboard-button" href="#" class="block w-full rounded-xl bg-orange-500 px-4 py-3 text-sm font-black text-slate-950 shadow-lg hover:bg-orange-400">เข้า Dashboard บนเครื่องนี้</a>
+                <p class="text-[10px] text-orange-200 font-bold">แตะ QR หรือปุ่มเพื่อเข้าได้เลย · หากใช้เครื่องอื่นให้สแกน QR · ผู้ที่มี QR นี้จะเข้าถึงคิวได้ โปรดเก็บไว้เป็นส่วนตัว · การแก้การตั้งค่าต้องใส่ PIN</p>
             </div>
 
             <button onclick="location.reload()" class="text-slate-500 text-xs underline">สร้างวงอื่นเพิ่ม</button>
@@ -113,6 +121,8 @@
             const fullBase = window.location.origin + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
             const publicLink = fullBase + 'request.html?id=' + encodeURIComponent(draft.artistId);
             const adminLink = fullBase + 'dashboard.html?id=' + encodeURIComponent(draft.artistId) + '&key=' + encodeURIComponent(qrKey);
+            document.getElementById('admin-dashboard-link').href = adminLink;
+            document.getElementById('open-dashboard-button').href = adminLink;
             const [publicQr, adminQr] = await Promise.all([makeQrDataUrl(publicLink), makeQrDataUrl(adminLink)]);
             document.getElementById('qr-public').src = publicQr;
             document.getElementById('qr-admin').src = adminQr;
