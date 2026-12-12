@@ -7,7 +7,7 @@
     <title>RQMS - Artist Setup (Dual QR)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="bg-[#0f172a] text-white min-h-screen flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-[#1e293b] rounded-3xl p-8 border border-slate-700 shadow-2xl">
@@ -15,10 +15,12 @@
 
         <div id="setup-form" class="space-y-4">
             <input type="text" id="name" maxlength="80" placeholder="ชื่อศิลปิน / วงดนตรี" class="w-full p-4 bg-slate-800 rounded-xl border border-slate-600 outline-none focus:border-emerald-500 text-white">
-            <input type="email" id="email" autocomplete="email" placeholder="อีเมลเจ้าของวง" class="w-full p-4 bg-slate-800 rounded-xl border border-slate-600 outline-none focus:border-emerald-500 text-white">
+            <input type="email" id="email" autocomplete="email" placeholder="อีเมลเจ้าของวง (ไม่บังคับ)" class="w-full p-4 bg-slate-800 rounded-xl border border-slate-600 outline-none focus:border-emerald-500 text-white">
+            <p class="text-xs text-slate-400">กรอกอีเมลเพื่อสมัครแบบยืนยันเจ้าของ หรือเว้นว่างเพื่อสมัครโดยไม่ใช้อีเมล</p>
             <div id="settings-pin-area" class="hidden space-y-2 rounded-xl border border-slate-700 p-3">
                 <p class="text-sm font-bold text-white">ตั้ง PIN 6 หลักสำหรับแก้การตั้งค่า</p>
                 <p class="text-xs text-slate-400">ไม่ต้องใช้ PIN เพื่อดูหรือจัดการคิว และอย่าใช้ PIN เดียวกับบัญชีอื่น</p>
+                <p id="no-email-warning" class="hidden text-xs text-amber-300">สมัครโดยไม่ใช้อีเมล: QR วงเป็นกุญแจเข้าใช้งาน หากทำ QR หายจะกู้คืนวงไม่ได้ โปรดบันทึก QR ไว้ในที่ปลอดภัย</p>
                 <input type="password" id="settings-pin" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" placeholder="PIN 6 หลัก" class="w-full p-3 bg-slate-950 rounded-xl border border-slate-600 text-center tracking-[0.5em]">
                 <input type="password" id="settings-pin-confirm" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" placeholder="ยืนยัน PIN อีกครั้ง" class="w-full p-3 bg-slate-950 rounded-xl border border-slate-600 text-center tracking-[0.5em]">
             </div>
@@ -64,7 +66,20 @@
         }
 
         async function makeQrDataUrl(value) {
-            return await QRCode.toDataURL(value, { width: 300, margin: 2, errorCorrectionLevel: 'M' });
+            const mount = document.createElement('div');
+            mount.style.cssText = 'position:fixed;left:-10000px;top:0;width:300px;height:300px;';
+            document.body.appendChild(mount);
+            try {
+                if (typeof QRCode !== 'function') throw new Error('ไม่พบไลบรารีสร้าง QR Code');
+                new QRCode(mount, { text: value, width: 300, height: 300, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                const canvas = mount.querySelector('canvas');
+                if (canvas) return canvas.toDataURL('image/png');
+                const image = mount.querySelector('img');
+                if (image && image.src) return image.src;
+                throw new Error('สร้าง QR Code ไม่สำเร็จ');
+            } finally {
+                mount.remove();
+            }
         }
 
         async function switchAccount() {
@@ -75,16 +90,25 @@
         }
 
         async function createMusician(draft, user, pin) {
-            if (!user || !user.id || user.email?.toLowerCase() !== draft.email) throw new Error('กรุณาเข้าสู่ระบบด้วยอีเมลเดียวกับที่ใช้สมัคร');
-            if (!user.email_confirmed_at && !user.confirmed_at) throw new Error('กรุณายืนยันอีเมลก่อนสร้างวง');
+            if (draft.email && (!user || !user.id || user.email?.toLowerCase() !== draft.email)) throw new Error('กรุณาเข้าสู่ระบบด้วยอีเมลเดียวกับที่ใช้สมัคร');
+            if (user && !user.email_confirmed_at && !user.confirmed_at) throw new Error('กรุณายืนยันอีเมลก่อนสร้างวง');
             if (!/^\d{6}$/.test(pin)) throw new Error('กรุณาตั้ง PIN 6 หลักสำหรับการแก้การตั้งค่า');
             if (pin !== document.getElementById('settings-pin-confirm').value) throw new Error('PIN ทั้งสองช่องไม่ตรงกัน');
 
-            const qrKey = generateQrKey();
+            const qrKey = draft.qrKey || generateQrKey();
+            draft.qrKey = qrKey;
+            try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch (_) {}
             const { error } = await sbClient.functions.invoke('rqms-admin', {
-                body: { action: 'create', artistId: draft.artistId, displayName: draft.name, qrKey, settingsPin: pin }
+                body: { action: 'create', artistId: draft.artistId, displayName: draft.name, qrKey, settingsPin: pin },
+                ...(draft.email ? {} : { headers: { Authorization: `Bearer ${SB_KEY}` } })
             });
-            if (error) throw new Error('สร้างวงไม่สำเร็จ กรุณาลองอีกครั้ง');
+            if (error) {
+                let code = '';
+                try { code = (await error.context.json()).error || ''; } catch (_) {}
+                if (code === 'registration_rate_limited') throw new Error('สมัครหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่');
+                if (code === 'registration_protection_unavailable') throw new Error('ระบบป้องกันการสมัครยังไม่พร้อม กรุณาลองใหม่ภายหลัง');
+                throw new Error('สร้างวงไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่');
+            }
 
             const fullBase = window.location.origin + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
             const publicLink = fullBase + 'request.html?id=' + encodeURIComponent(draft.artistId);
@@ -102,7 +126,8 @@
         async function registerNow() {
             const name = document.getElementById('name').value.trim();
             const email = document.getElementById('email').value.trim().toLowerCase();
-            if (!name || !document.getElementById('email').reportValidity()) return;
+            if (!name) { setMessage('กรุณาใส่ชื่อศิลปินหรือวงดนตรี'); return; }
+            if (email && !document.getElementById('email').reportValidity()) return;
 
             const button = document.getElementById('btn');
             button.disabled = true;
@@ -114,11 +139,18 @@
                 name,
                 email,
                 artistId: sameDraft ? previousDraft.artistId : ('art-' + crypto.randomUUID()),
-                createdAt: sameDraft ? previousDraft.createdAt : Date.now()
+                createdAt: sameDraft ? previousDraft.createdAt : Date.now(),
+                qrKey: sameDraft ? previousDraft.qrKey : undefined
             };
             try {
                 try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch (_) {}
                 const { data: { session } } = await sbClient.auth.getSession();
+                if (!email) {
+                    document.getElementById('settings-pin-area').classList.remove('hidden');
+                    document.getElementById('no-email-warning').classList.remove('hidden');
+                    await createMusician(draft, null, document.getElementById('settings-pin').value);
+                    return;
+                }
                 if (session?.user?.email?.toLowerCase() === email) {
                     document.getElementById('settings-pin-area').classList.remove('hidden');
                     await createMusician(draft, session.user, document.getElementById('settings-pin').value);
@@ -146,14 +178,20 @@
                 const rawDraft = localStorage.getItem(draftKey);
                 if (!rawDraft) return;
                 const draft = JSON.parse(rawDraft);
-                if (!draft.name || !draft.email || Date.now() - draft.createdAt > 24 * 60 * 60 * 1000) {
+                if (!draft.name || Date.now() - draft.createdAt > 24 * 60 * 60 * 1000) {
                     localStorage.removeItem(draftKey);
                     return;
                 }
                 const { data: { session } } = await sbClient.auth.getSession();
-                if (!session) return;
                 document.getElementById('name').value = draft.name;
-                document.getElementById('email').value = draft.email;
+                document.getElementById('email').value = draft.email || '';
+                if (!draft.email) {
+                    document.getElementById('settings-pin-area').classList.remove('hidden');
+                    document.getElementById('no-email-warning').classList.remove('hidden');
+                    setMessage('ทำรายการค้างไว้ กรอก PIN 6 หลักเดิมเพื่อดำเนินการต่อ');
+                    return;
+                }
+                if (!session) return;
                 if (session.user?.email?.toLowerCase() !== draft.email) {
                     document.getElementById('signout-button').classList.remove('hidden');
                     setMessage('เข้าสู่ระบบด้วยอีเมลอื่น กรุณาออกจากระบบแล้วเปิดลิงก์ยืนยันอีกครั้ง');

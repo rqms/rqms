@@ -86,6 +86,16 @@ async function requireVerifiedOwner(request: Request) {
   return user;
 }
 
+async function allowRegistration(request: Request) {
+  const forwarded = request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (!forwarded) return null;
+  const ipHash = await sha256Hex(`${serviceRoleKey}:${forwarded}`);
+  const { data, error } = await admin.rpc("rqms_allow_registration", { p_ip_hash: ipHash });
+  if (error) return null;
+  return data === true;
+}
+
 async function verifyPin(band: Record<string, unknown>, pin: unknown, id: string) {
   if (typeof pin !== "string" || !/^\d{6}$/.test(pin)) {
     return { ok: false as const, status: 400, message: "กรุณาใส่ PIN 6 หลัก" };
@@ -122,24 +132,47 @@ Deno.serve(async (request: Request) => {
 
   if (action === "create") {
     const user = await requireVerifiedOwner(request);
+    const authorization = request.headers.get("Authorization") ?? "";
+    const bearerValue = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    const hasBearer = bearerValue.length > 0 && bearerValue !== anonKey;
     const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
     const qrKey = body.qrKey;
     const pin = body.settingsPin;
-    if (!user) return reply(401, { error: "verified_email_required" });
+    if (hasBearer && !user) return reply(401, { error: "verified_email_required" });
     if (!isId(id) || !displayName || displayName.length > 80 || !isQrKey(qrKey) || typeof pin !== "string" || !/^\d{6}$/.test(pin)) {
       return reply(400, { error: "invalid_registration" });
     }
 
+    const registrationAllowed = await allowRegistration(request);
+    if (registrationAllowed === null) return reply(503, { error: "registration_protection_unavailable" });
+    if (!registrationAllowed) return reply(429, { error: "registration_rate_limited" });
+
     const { data: existing, error: lookupError } = await admin.from("musicians").select("id,owner_user_id").eq("id", id).maybeSingle();
     if (lookupError) return reply(500, { error: "registration_lookup_failed" });
-    if (existing && existing.owner_user_id !== user.id) return reply(409, { error: "artist_id_in_use" });
+    if (existing) {
+      if (user) {
+        if (existing.owner_user_id !== user.id) return reply(409, { error: "artist_id_in_use" });
+      } else {
+        const existingBand = await findBand(id);
+        if (existingBand.error || !existingBand.data || existingBand.data.owner_user_id !== null) {
+          return reply(409, { error: "artist_id_in_use" });
+        }
+        const suppliedQrHash = await sha256Hex(qrKey);
+        if (typeof existingBand.data.admin_qr_token_hash !== "string" ||
+          !sameSecret(existingBand.data.admin_qr_token_hash, suppliedQrHash) ||
+          typeof existingBand.data.settings_pin_hash !== "string" ||
+          !bcrypt.compareSync(pin, existingBand.data.settings_pin_hash)) {
+          return reply(409, { error: "artist_id_in_use" });
+        }
+      }
+    }
 
     const qrHash = await sha256Hex(qrKey);
     const pinHash = bcrypt.hashSync(pin, 12);
     const values = {
       id,
       display_name: displayName,
-      owner_user_id: user.id,
+      owner_user_id: user?.id ?? existing?.owner_user_id ?? null,
       admin_qr_token_hash: qrHash,
       settings_pin_hash: pinHash,
       settings_pin_failed_attempts: 0,
